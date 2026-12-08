@@ -44,12 +44,13 @@ To maintain strict security barriers, user-space profiles and personal cryptogra
 
 ## 🚀 Rebuilding & Deploying
 
-Because Nix Flakes strictly analyze items tracked within the repository state, any newly modified configurations **must be staged in Git** prior to evaluation.
+Because Nix Flakes strictly analyze items tracked within the repository state, any newly modified configurations **must be staged and committed in Git** prior to evaluation.
 
 ### 1. Stage and Commit Your Changes
 ```bash
 cd /etc/nixos
 sudo git add .
+sudo git commit -m "Describe your configuration changes here"
 ```
 
 ### 2. Perform a Test Evaluation (Dry Build)
@@ -63,7 +64,7 @@ To compile your modifications and activate them on the machine:
 ```bash
 sudo -E nixos-rebuild switch --flake .#capybara
 ```
-*(Note: The `-E` flag is critical if you are syncing with remote platforms; it forwards your user `SSH_AUTH_SOCK` context up through root namespaces.)*
+*(Note: The `-E` flag is critical if you are syncing with remote platforms; it forwards your user `SSH_AUTH_SOCK` context up through root namespaces to preserve your GitHub keys.)*
 
 ---
 
