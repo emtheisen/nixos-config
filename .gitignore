@@ -1,0 +1,8 @@
+# Editor backup files
+*.swp
+*~
+.DS_Store
+
+# Result symlinks from running raw nix builds locally
+result
+result-*
