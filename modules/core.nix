@@ -170,7 +170,7 @@
 
   # List packages installed in system profile
   environment.systemPackages = with pkgs; [
-    KDiskMark
+    kdiskmark
     cryptsetup            
     lvm2_vdo              
     timeshift
