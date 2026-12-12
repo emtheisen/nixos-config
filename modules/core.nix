@@ -4,8 +4,12 @@
   # Nix Build Tuning, Store Optimization & Automatic Garbage Collection
   nix = {
     settings = {
-      substituters = [ "https://nixos.org" ];
-      trusted-public-keys = [ "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=" ];
+      extra-substituters = [
+        "https://cachix.org"
+      ];
+      extra-trusted-public-keys = [
+        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+      ];
       experimental-features = [ "nix-command" "flakes" ];
       auto-optimise-store = true;
       max-jobs = 2; # Prevents heavy derivations from exhausting RAM
