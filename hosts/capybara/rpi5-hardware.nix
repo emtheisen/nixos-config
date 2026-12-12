@@ -1,6 +1,7 @@
 { config, pkgs, lib, ... }:
 
 {
+  # Custom /boot/firmware/config.txt mapping
   hardware.raspberry-pi.config = {
     all = {
       options = {
@@ -38,18 +39,23 @@
         # RTC battery charging for ML series rechargeable cells
         rtc_bbat_vchg = { enable = true; value = 3100000; };
 
-        # PCIe Enablement
-        pciex1 = {
-          enable = true;
-          value = "on";
-        };
-        # PCIe Gen 3.0 Speeds
-        pciex1_gen = {
-          enable = true;
-          value = "3";
-        };
+        # PCIe Enable & Gen 3.0 Speeds
+        pciex1 = { enable = true; value = "on"; };
+        pciex1_gen = { enable = true; value = "3"; };
       };
     };
   };
-}
 
+  # Wi-Fi Regulatory Domain and Host Kernel Module Tweaks
+  hardware.wirelessRegulatoryDatabase = true;
+  boot.extraModprobeConfig = ''
+    options cfg80211 ieee80211_regdom="US"
+  '';
+
+  # Udev rules to ensure internal NVMe/SD-Card subvolumes don't clutter the desktop environment
+  services.udev.extraRules = ''
+    ENV{ID_PART_ENTRY_SCHEME}=="gpt", \
+      ENV{ID_PART_ENTRY_FLAGS}=="0x1", \
+      ENV{UDISKS_IGNORE}="1"
+  '';
+}
