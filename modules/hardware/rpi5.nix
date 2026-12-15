@@ -1,18 +1,11 @@
 { config, pkgs, lib, ... }:
 
 {
-  # Custom /boot/firmware/config.txt mapping
   hardware.raspberry-pi.config = {
     all = {
       options = {
-        enable_uart = {
-          enable = true;
-          value = true;
-        };
-        uart_2ndstage = {
-          enable = true;
-          value = true;
-        };
+        enable_uart = { enable = true; value = true; };
+        uart_2ndstage = { enable = true; value = true; };
       };
 
       base-dt-params = {
@@ -36,26 +29,30 @@
         fan_temp3_hyst = { enable = true; value = 5000; };
         fan_temp3_speed = { enable = true; value = 250; };
 
-        # RTC battery charging for ML series rechargeable cells
+        # RTC battery charging & PCIe Gen 3.0
         rtc_bbat_vchg = { enable = true; value = 3100000; };
-
-        # PCIe Enable & Gen 3.0 Speeds
         pciex1 = { enable = true; value = "on"; };
         pciex1_gen = { enable = true; value = "3"; };
       };
     };
   };
 
-  # Wi-Fi Regulatory Domain and Host Kernel Module Tweaks
   hardware.wirelessRegulatoryDatabase = true;
   boot.extraModprobeConfig = ''
     options cfg80211 ieee80211_regdom="US"
   '';
 
-  # Udev rules to ensure internal NVMe/SD-Card subvolumes don't clutter the desktop environment
+  # Hide internal GPT partitions from desktop file managers
   services.udev.extraRules = ''
     ENV{ID_PART_ENTRY_SCHEME}=="gpt", \
       ENV{ID_PART_ENTRY_FLAGS}=="0x1", \
       ENV{UDISKS_IGNORE}="1"
   '';
+
+  # Pi 5 V3D/VC4 Hardware Acceleration
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [ mesa ];
+  };
 }
+

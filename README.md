@@ -71,6 +71,6 @@ sudo -E nixos-rebuild switch --flake .#capybara
 ## 🛡️ Upstream Integrations & Binary Caches
 
 This setup utilizes the community cache optimization targets to bypass long, local source compilation processes for custom aarch64 kernels:
-* **Cache URL**: `https://cachix.org`
+* **Cache URL**: `https://nixos-raspberrypi.cachix.org`
 * **Upstream Framework**: [nvmd/nixos-raspberrypi](https://github.com)
 
