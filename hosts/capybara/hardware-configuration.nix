@@ -18,52 +18,53 @@
     luksroot = {
       device = "/dev/disk/by-uuid/6f46999f-1de7-4a70-863e-2b3a1ac2d323";
       preLVM = true;
-      allowDiscards = true;
+      allowDiscards = true; # NVMe TRIM
+      bypassWorkqueues = true;
     };
   };
 
   fileSystems."/" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@" "compress=zstd:1" "noatime"];
+      options = [ "subvol=@" "compress=zstd:1" "discard=async" "commit=60" "noatime" ];
     };
 
   fileSystems."/home" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@home" "compress=zstd:1" "noatime" ];
+      options = [ "subvol=@home" "compress=zstd:1" "discard=async" "commit=60" "noatime" ];
     };
 
   fileSystems."/nix" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@nix" "compress=zstd:1" "noatime" ];
+      options = [ "subvol=@nix" "compress=zstd:1" "discard=async" "commit=60" "noatime" ];
     };
 
   fileSystems."/persist" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@persist" "compress=zstd:1" "noatime" ];
+      options = [ "subvol=@persist" "compress=zstd:1" "discard=async" "commit=60" "noatime" ];
       neededForBoot = true;
     };
 
   fileSystems."/var/log" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@log" "compress=zstd:1" "noatime" ];
-      neededForBoot = true;
+      options = [ "subvol=@log" "compress=zstd:1" "discard=async" "commit=60" "noatime" ];
     };
 
   fileSystems."/.swapvol" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@swap" "nodatacow" "noatime" ];
+      options = [ "subvol=@swap" "nodatacow" "discard=async" "commit=60" "noatime" ];
+      neededForBoot = true;
     };
 
   fileSystems."/.snapshot" =
     { device = "/dev/vg/root";
       fsType = "btrfs";
-      options = [ "subvol=@snapshot" "compress=zstd:1" "noatime" ];
+      options = [ "subvol=@snapshot" "compress=zstd:1" "discard=async" "commit=60" "noatime" ];
     };
 
   fileSystems."/boot" =
@@ -78,10 +79,5 @@
       options = [ "noatime" "noauto" "x-systemd.automount" "x-systemd.idle-timeout=1min" ];
     };
 
-#  swapDevices =
-#    [ { device = "/dev/vg/vg-swap"; }
-#    ];
-
-  #networking.useDHCP = lib.mkDefault true;
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
 }

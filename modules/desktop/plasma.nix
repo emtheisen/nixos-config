@@ -10,20 +10,18 @@
     xkb.options = "ctrl:swapcaps";
   };
 
+  # Enables Plasma 6, libinput, XDG portals, and plasma-nm automatically
   services.desktopManager.plasma6.enable = true;
-  services.displayManager.sddm.enable = true;
-  services.libinput.enable = true;
+  services.displayManager.sddm = {
+    enable = true;
+    wayland.enable = true;
+  };
   services.printing.enable = true;
 
-  # KWallet & Desktop Portals
+  # Ensure KWallet auto-unlocks on SDDM login
   security.pam.services.sddm.kwallet = {
     enable = true;
     forceRun = true;
-  };
-  services.dbus.packages = with pkgs.kdePackages; [ kwallet ];
-  xdg.portal = {
-    enable = true;
-    extraPortals = with pkgs.kdePackages; [ kwallet ];
   };
 
   # Audio (PipeWire)
@@ -52,7 +50,6 @@
 
   environment.systemPackages = with pkgs; [
     kdiskmark
-    networkmanagerapplet
     keepassxc
     nextcloud-client
     haruna

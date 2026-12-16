@@ -50,9 +50,5 @@
   '';
 
   # Pi 5 V3D/VC4 Hardware Acceleration
-  hardware.graphics = {
-    enable = true;
-    extraPackages = with pkgs; [ mesa ];
-  };
+  hardware.graphics.enable = true;
 }
-

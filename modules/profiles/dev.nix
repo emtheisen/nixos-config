@@ -3,6 +3,11 @@
 {
   virtualisation.docker.enable = true;
 
+  programs.wireshark = {
+    enable = true;
+    package = pkgs.wireshark;
+  };
+
   programs.gnupg.agent = {
     enable = true;
     enableSSHSupport = true;
@@ -15,17 +20,13 @@
     vscode
     gcc
     gdb
-    nodejs_latest
+    nodejs
     postgresql
-    docker
-    docker-compose
     ripgrep
     fd
     fastfetch
     nmap
-    wireshark
     nixd
     nixfmt
   ];
 }
-
