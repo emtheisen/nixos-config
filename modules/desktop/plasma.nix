@@ -32,7 +32,6 @@
   services.pipewire = {
     enable = true;
     alsa.enable = true;
-    alsa.support32Bit = true;
     pulse.enable = true;
   };
 
@@ -64,7 +63,7 @@
     mesa-demos
     vulkan-tools
     wl-clipboard
-    #libreoffice-qt
+    libreoffice-qt
     gimp
     vlc
     audacity
@@ -72,4 +71,3 @@
     gparted
   ];
 }
-

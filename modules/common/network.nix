@@ -33,5 +33,8 @@
       PermitRootLogin = "prohibit-password";
     };
   };
-}
 
+  environment.systemPackages = with pkgs; [
+    uucp
+  ];
+}

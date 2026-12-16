@@ -43,6 +43,7 @@
     cryptsetup
     lvm2_vdo
     e2fsprogs
+    compsize
     parted
     timeshift
     pciutils
