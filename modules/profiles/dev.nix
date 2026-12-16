@@ -21,6 +21,26 @@
     gcc
     gdb
     nodejs
+    (python3.withPackages (ps: with ps; [
+      # Packaging & interactive REPL
+      pip
+      setuptools
+      wheel
+      ipython
+
+      # Quick scripting, HTTP & data formats
+      requests
+      httpx
+      pyyaml
+      rich
+
+      # Hardware, serial & system tasks
+      pyserial
+      psutil
+    ]))
+    uv
+    ruff
+    basedpyright
     postgresql
     ripgrep
     fd
