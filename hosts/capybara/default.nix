@@ -1,4 +1,4 @@
-{ config, pkgs, lib, nixos-raspberrypi, ... }:
+{ config, nixos-raspberrypi, ... }:
 
 {
   imports = [
@@ -67,13 +67,15 @@
   };
 
   # Auto-tag generation based on system kernel updates
-  system.nixos.tags = let
-    cfg = config.boot.loader.raspberry-pi;
-  in [
-    "raspberry-pi-${cfg.variant}"
-    cfg.bootloader
-    config.boot.kernelPackages.kernel.version
-  ];
+  system.nixos.tags =
+    let
+      cfg = config.boot.loader.raspberry-pi;
+    in
+    [
+      "raspberry-pi-${cfg.variant}"
+      cfg.bootloader
+      config.boot.kernelPackages.kernel.version
+    ];
 
   system.stateVersion = "26.05";
 }

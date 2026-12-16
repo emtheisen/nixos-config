@@ -2,7 +2,7 @@
 
 This repository contains the modular, pure-Flake NixOS system configuration for Capybara, a Raspberry Pi 5 (aarch64-linux) desktop and development workstation. It builds on [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) for native Raspberry Pi 5 hardware support, a 16K page-size kernel, LUKS-on-LVM-on-Btrfs NVMe storage tuning, and customized active cooling profiles.
 
----
+______________________________________________________________________
 
 ## 🏗️ Architecture & Directory Layout
 
@@ -30,7 +30,7 @@ The configuration separates host-specific hardware/storage definitions from reus
         └── dev.nix                # Docker, Wireshark, GnuPG SSH agent, editors & toolchains
 ```
 
----
+______________________________________________________________________
 
 ## 🎨 System vs. User Separation
 
@@ -40,7 +40,7 @@ To maintain strict security barriers, user-space profiles and personal cryptogra
 
 - **User Layer (`~/.config/home-manager`)**: Managed autonomously in user-space via a standalone Home Manager repository. Personal SSH deployment keys and specific shell attributes (`.ssh/authorized_keys`) live exclusively in user territory and never require `sudo` to alter.
 
----
+______________________________________________________________________
 
 ## ⚙️ Hardware & Storage Enhancements
 
@@ -49,9 +49,10 @@ To maintain strict security barriers, user-space profiles and personal cryptogra
 - **PCIe Gen 3.0 & NVMe Tuning**: Enables pciex1_gen = "3", bypassWorkqueues = true on LUKS (luksroot), compress=zstd:1, discard=async, commit=60, and noatime across Btrfs subvolumes (@, @home, @nix, @persist, @log, @swap, @snapshot).
 
 - **V3D/VC4 Hardware Acceleration**: Hardware-accelerated graphics and Wayland video playback (vo=gpu-next, hwdec=auto-safe in mpv and VA-API/WebRender in Firefox).
+
 - **4-Stage Custom Fan Curve**: Configured in modules/hardware/rpi5.nix via hardware.raspberry-pi.config to ramp PWM fan speeds smoothly between 50°C and 75°C, alongside UART debugging and RTC battery charging (rtc_bbat_vchg).
 
----
+______________________________________________________________________
 
 ## 🚀 Rebuilding & Deploying
 
@@ -88,7 +89,7 @@ nh os switch
 git commit -m "Describe your configuration changes here"
 ```
 
----
+______________________________________________________________________
 
 ## 🛡️ Upstream Integrations & Binary Caches
 
