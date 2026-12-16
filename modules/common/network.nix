@@ -1,4 +1,9 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 {
   networking = {
@@ -36,5 +41,12 @@
 
   environment.systemPackages = with pkgs; [
     uucp
+    iproute2
+    inetutils
+    (lib.hiPrio net-tools)
+    mtr
+    tcpdump
+    dnsutils
+    ethtool
   ];
 }
