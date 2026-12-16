@@ -1,6 +1,6 @@
 # 🐾 Capybara: Modular NixOS Flake for Raspberry Pi 5
 
-This repository contains the modular, pure-Flake NixOS system configuration for Capybara, a Raspberry Pi 5 (aarch64-linux) desktop and development workstation. It builds on nvmd/nixos-raspberrypi for native Raspberry Pi 5 hardware support, a 16K page-size kernel, LUKS-on-LVM-on-Btrfs NVMe storage tuning, and customized active cooling profiles.
+This repository contains the modular, pure-Flake NixOS system configuration for Capybara, a Raspberry Pi 5 (aarch64-linux) desktop and development workstation. It builds on [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) for native Raspberry Pi 5 hardware support, a 16K page-size kernel, LUKS-on-LVM-on-Btrfs NVMe storage tuning, and customized active cooling profiles.
 
 ---
 
