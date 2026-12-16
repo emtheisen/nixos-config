@@ -48,6 +48,18 @@
     package = pkgs.firefox-bin;
   };
 
+  fonts = {
+    packages = with pkgs.nerd-fonts; [
+      jetbrains-mono
+      fira-code
+      symbols-only
+    ];
+
+    fontconfig.defaultFonts = {
+      monospace = [ "JetBrainsMono Nerd Font" ];
+    };
+  };
+
   environment.systemPackages = with pkgs; [
     kdiskmark
     keepassxc
