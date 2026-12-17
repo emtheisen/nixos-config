@@ -47,8 +47,9 @@
         pyyaml
         rich
 
-        # Hardware, serial & system tasks
+        # Hardware, serial, SPI & system tasks
         pyserial
+        spidev
         psutil
       ]
     ))

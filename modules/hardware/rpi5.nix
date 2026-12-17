@@ -71,11 +71,13 @@
           value = 250;
         };
 
-        # RTC battery charging & PCIe Gen 3.0
+        # RTC battery charging
         rtc_bbat_vchg = {
           enable = true;
           value = 3100000;
         };
+
+        # PCIe Gen 3.0
         pciex1 = {
           enable = true;
           value = "on";
@@ -83,6 +85,16 @@
         pciex1_gen = {
           enable = true;
           value = "3";
+        };
+
+        # Hardware buses (SPI0 & I2C1 on 40-pin header)
+        spi = {
+          enable = true;
+          value = "on";
+        };
+        i2c_arm = {
+          enable = true;
+          value = "on";
         };
       };
     };
@@ -93,16 +105,21 @@
     options cfg80211 ieee80211_regdom="US"
   '';
 
-  # Create `gpio` group & allow non-root access to /dev/gpiochip*
-  users.groups.gpio = { };
+  # Enable I2C (`i2c-dev` kernel module, `i2c` group/udev rules, and `i2c-tools`)
+  hardware.i2c.enable = true;
 
-  # Hide internal GPT partitions & set permissions on GPIO character devices
+  # Create `gpio` & `spi` groups for non-root hardware access
+  users.groups.gpio = { };
+  users.groups.spi = { };
+
+  # Hide internal GPT partitions & set permissions on GPIO / SPI character devices
   services.udev.extraRules = ''
     ENV{ID_PART_ENTRY_SCHEME}=="gpt", \
       ENV{ID_PART_ENTRY_FLAGS}=="0x1", \
       ENV{UDISKS_IGNORE}="1"
 
     SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+    SUBSYSTEM=="spidev", KERNEL=="spidev*", GROUP="spi", MODE="0660"
   '';
 
   # Pi 5 V3D/VC4 Hardware Acceleration

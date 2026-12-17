@@ -33,6 +33,8 @@
       "render"
       "dialout"
       "gpio"
+      "spi"
+      "i2c"
       "docker"
       "wireshark"
     ];
