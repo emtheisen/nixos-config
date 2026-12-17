@@ -1,4 +1,4 @@
-_:
+{ pkgs, ... }:
 
 {
   hardware.raspberry-pi.config = {
@@ -93,13 +93,23 @@ _:
     options cfg80211 ieee80211_regdom="US"
   '';
 
-  # Hide internal GPT partitions from desktop file managers
+  # Create `gpio` group & allow non-root access to /dev/gpiochip*
+  users.groups.gpio = { };
+
+  # Hide internal GPT partitions & set permissions on GPIO character devices
   services.udev.extraRules = ''
     ENV{ID_PART_ENTRY_SCHEME}=="gpt", \
       ENV{ID_PART_ENTRY_FLAGS}=="0x1", \
       ENV{UDISKS_IGNORE}="1"
+
+    SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
   '';
 
   # Pi 5 V3D/VC4 Hardware Acceleration
   hardware.graphics.enable = true;
+
+  # Modern Linux GPIO CLI utilities & C library (RP1 compatible)
+  environment.systemPackages = with pkgs; [
+    libgpiod
+  ];
 }

@@ -7,6 +7,22 @@
     wheelNeedsPassword = true;
   };
 
+  # Allow @wheel users to use POSIX.4 real-time scheduling & memory locking
+  security.pam.loginLimits = [
+    {
+      domain = "@wheel";
+      item = "rtprio";
+      type = "-";
+      value = "95";
+    }
+    {
+      domain = "@wheel";
+      item = "memlock";
+      type = "-";
+      value = "unlimited";
+    }
+  ];
+
   users.users.etheisen = {
     description = "Erik Theisen";
     isNormalUser = true;
@@ -16,6 +32,7 @@
       "video"
       "render"
       "dialout"
+      "gpio"
       "docker"
       "wireshark"
     ];
@@ -26,10 +43,4 @@
     ];
     openssh.authorizedKeys.keys = [ ];
   };
-
-  # Optional: Uncomment only if you still need the bootstrap user
-  # users.users.nixos = {
-  #   isNormalUser = true;
-  #   extraGroups = [ "wheel" "networkmanager" "video" "render" ];
-  # };
 }

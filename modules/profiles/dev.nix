@@ -20,6 +20,9 @@
     vscode
     gcc
     gdb
+    binutils
+    pkg-config
+    strace
     gnumake
     meson
     ninja
@@ -28,6 +31,7 @@
     autoconf
     automake
     m4
+    texinfo
     nodejs
     (python3.withPackages (
       ps: with ps; [

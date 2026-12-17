@@ -1,16 +1,8 @@
 { pkgs, ... }:
 
 {
-  nixpkgs.config.allowUnfree = true;
-
   nix = {
     settings = {
-      extra-substituters = [
-        "https://nixos-raspberrypi.cachix.org"
-      ];
-      extra-trusted-public-keys = [
-        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
-      ];
       experimental-features = [
         "nix-command"
         "flakes"
@@ -18,30 +10,48 @@
       auto-optimise-store = true;
       max-jobs = 2;
       cores = 4;
-      trusted-users = [ "@wheel" ];
+
+      extra-substituters = [
+        ("https://" + "nixos-raspberrypi.cachix.org")
+      ];
+      extra-trusted-public-keys = [
+        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+      ];
     };
+
     gc = {
       automatic = true;
       dates = "weekly";
-      options = "--delete-older-than 14d";
+      options = "--delete-older-than 30d";
     };
   };
 
-  programs.nix-ld = {
+  nixpkgs.config.allowUnfree = true;
+
+  # Enable standard, GNU Info, & POSIX/Linux developer man pages (man 2, 3, 7)
+  documentation = {
     enable = true;
-    libraries = with pkgs; [
-      libsecret
-      glib
-    ];
+    man = {
+      enable = true;
+      generateCaches = true;
+    };
+    info.enable = true;
+    dev.enable = true;
   };
 
+  # Enable nh pointing to your user-owned flake repo
   programs.nh = {
     enable = true;
     flake = "/home/etheisen/nixos-config";
   };
 
-  # Core system & storage tools
+  # Run dynamically linked precompiled binaries smoothly
+  programs.nix-ld.enable = true;
+
+  # Core system, POSIX, & storage utilities
   environment.systemPackages = with pkgs; [
+    man-pages
+    man-pages-posix
     cachix
     cryptsetup
     lvm2_vdo
@@ -50,6 +60,9 @@
     parted
     timeshift
     pciutils
+    usbutils
+    psmisc
+    lsof
     btop
     file
     vim
@@ -59,5 +72,9 @@
     rsync
     duplicity
     unzip
+    zip
+    p7zip
+    xz
+    zstd
   ];
 }
