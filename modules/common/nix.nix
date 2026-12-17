@@ -48,7 +48,7 @@
   # Run dynamically linked precompiled binaries smoothly
   programs.nix-ld.enable = true;
 
-  # Core system, POSIX, & storage utilities
+  # Core system, POSIX/UNIX, & storage utilities
   environment.systemPackages = with pkgs; [
     man-pages
     man-pages-posix
@@ -63,7 +63,14 @@
     usbutils
     psmisc
     lsof
+    sysstat
+    iotop
     btop
+    tree
+    jq
+    yq-go
+    bc
+    time
     file
     vim
     curl
