@@ -20,6 +20,14 @@
     vscode
     gcc
     gdb
+    gnumake
+    meson
+    ninja
+    flex
+    bison
+    autoconf
+    automake
+    m4
     nodejs
     (python3.withPackages (
       ps: with ps; [

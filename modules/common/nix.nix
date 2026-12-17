@@ -58,5 +58,6 @@
     git
     rsync
     duplicity
+    unzip
   ];
 }
