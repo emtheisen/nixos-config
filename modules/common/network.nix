@@ -43,5 +43,6 @@
     tcpdump
     dnsutils
     ethtool
+    nmap
   ];
 }

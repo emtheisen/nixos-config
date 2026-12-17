@@ -60,7 +60,6 @@
     ripgrep
     fd
     fastfetch
-    nmap
     nixd
     nixfmt
   ];
