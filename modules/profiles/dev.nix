@@ -47,9 +47,10 @@
         pyyaml
         rich
 
-        # Hardware, serial, SPI & system tasks
+        # Hardware, serial, SPI, I2C & system tasks
         pyserial
         spidev
+        smbus2
         psutil
       ]
     ))

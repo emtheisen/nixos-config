@@ -33,9 +33,7 @@
     enable = true;
     man = {
       enable = true;
-      cache = {
-        enable = true;
-      };
+      cache.enable = true;
     };
     info.enable = true;
     dev.enable = true;

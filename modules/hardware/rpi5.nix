@@ -105,6 +105,12 @@
     options cfg80211 ieee80211_regdom="US"
   '';
 
+  # Hardware watchdog recovery if the kernel deadlocks
+  systemd.settings.Manager = {
+    RuntimeWatchdogSec = "15s";
+    RebootWatchdogSec = "2min";
+  };
+
   # Enable I2C (`i2c-dev` kernel module, `i2c` group/udev rules, and `i2c-tools`)
   hardware.i2c.enable = true;
 
@@ -125,8 +131,10 @@
   # Pi 5 V3D/VC4 Hardware Acceleration
   hardware.graphics.enable = true;
 
-  # Modern Linux GPIO CLI utilities & C library (RP1 compatible)
+  # Raspberry Pi firmware tools (`vcgencmd`, `rpi-eeprom-config`) & RP1 GPIO CLI
   environment.systemPackages = with pkgs; [
+    libraspberrypi
+    raspberrypi-eeprom
     libgpiod
   ];
 }
