@@ -26,6 +26,7 @@
   users.users.etheisen = {
     description = "Erik Theisen";
     isNormalUser = true;
+    shell = pkgs.fish;
     extraGroups = [
       "wheel"
       "networkmanager"

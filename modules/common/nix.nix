@@ -51,6 +51,9 @@
   # Enable bash completion
   programs.bash.completion.enable = true;
 
+  # Enable fish shell
+  programs.fish.enable = true;
+
   # Core system, POSIX/UNIX, & storage utilities
   environment.systemPackages = with pkgs; [
     man-pages
