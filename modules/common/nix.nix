@@ -48,6 +48,9 @@
   # Run dynamically linked precompiled binaries smoothly
   programs.nix-ld.enable = true;
 
+  # Enable bash completion
+  programs.bash.completion.enable = true;
+
   # Core system, POSIX/UNIX, & storage utilities
   environment.systemPackages = with pkgs; [
     man-pages
