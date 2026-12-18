@@ -76,7 +76,6 @@
     gimp
     vlc
     audacity
-    kitty
     gparted
   ];
 }
