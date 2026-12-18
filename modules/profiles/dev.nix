@@ -13,16 +13,27 @@
     enableSSHSupport = true;
   };
 
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
   environment.systemPackages = with pkgs; [
+    # Editors
     neovim
     helix
     zed-editor
     vscode
+
+    # C/C++ Toolchains, Build Systems & Profilers
     gcc
     gdb
+    clang-tools
+    valgrind
     binutils
     pkg-config
     strace
+    cmake
     gnumake
     meson
     ninja
@@ -32,6 +43,8 @@
     automake
     m4
     texinfo
+
+    # Python & JavaScript
     nodejs
     (python3.withPackages (
       ps: with ps; [
@@ -57,10 +70,16 @@
     uv
     ruff
     basedpyright
+
+    # Databases, Shell/Nix Tooling & CLI Utilities
     postgresql
     ripgrep
     fd
     fastfetch
+    shellcheck
+    shfmt
+    hyperfine
+    tokei
     nixd
     nixfmt
   ];
