@@ -66,6 +66,23 @@
     fileSystems = [ "/" ];
   };
 
+  # BTRFS snapshotting
+  services.btrbk.instances.local = {
+    onCalendar = "hourly";
+    settings = {
+      timestamp_format = "long";
+      snapshot_preserve_min = "2d";
+      snapshot_preserve = "24h 7d 4w";
+      volume."/" = {
+        snapshot_dir = "/.snapshot";
+        subvolume = {
+          home = { };
+          persist = { };
+        };
+      };
+    };
+  };
+
   # Auto-tag generation based on system kernel updates
   system.nixos.tags =
     let

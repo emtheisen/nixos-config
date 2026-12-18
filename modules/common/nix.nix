@@ -64,7 +64,6 @@
     e2fsprogs
     compsize
     parted
-    timeshift
     pciutils
     usbutils
     psmisc
