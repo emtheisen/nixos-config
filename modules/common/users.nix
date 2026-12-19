@@ -44,6 +44,7 @@
       tree
       rustup
     ];
+    hashedPasswordFile = "/persist/passwords/etheisen";
     openssh.authorizedKeys.keys = [ ];
   };
 }

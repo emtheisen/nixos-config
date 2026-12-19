@@ -48,10 +48,7 @@
   # Run dynamically linked precompiled binaries smoothly
   programs.nix-ld.enable = true;
 
-  # Enable bash completion
   programs.bash.completion.enable = true;
-
-  # Enable fish shell
   programs.fish.enable = true;
 
   # Core system, POSIX/UNIX, & storage utilities
@@ -83,10 +80,19 @@
     git
     rsync
     duplicity
+    cpio
     unzip
     zip
     p7zip
     xz
     zstd
+    (writeShellScriptBin "lsinitrd" ''
+      set -euo pipefail
+      initrd="$(readlink -f "''${1:-/run/current-system/initrd}")"
+      {
+        cpio -it --quiet < "$initrd" 2>/dev/null || true
+        zstd -dc -f "$initrd" 2>/dev/null | cpio -it --quiet 2>/dev/null || true
+      } | sort -u
+    '')
   ];
 }

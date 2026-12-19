@@ -9,6 +9,11 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixos-raspberrypi/nixpkgs";
     };
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "";
+      inputs.home-manager.follows = "";
+    };
   };
 
   outputs =
