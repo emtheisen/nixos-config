@@ -40,7 +40,8 @@
   # Boot & ZRAM tuning for 16K page-size kernel
   boot.loader.raspberry-pi.bootloader = "kernel";
   boot.tmp.useTmpfs = true;
-  boot.resumeDevice = "/dev/vg/swap";
+  # Raspberry Pi 5 does not support ACPI S4 hibernation
+  #boot.resumeDevice = "/dev/vg/swap";
   boot.kernel.sysctl."vm.swappiness" = 180;
 
   zramSwap = {
