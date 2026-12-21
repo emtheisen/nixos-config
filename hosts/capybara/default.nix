@@ -11,14 +11,13 @@
     # Host-specific disk & LUKS layout
     ./hardware-configuration.nix
 
-    # Impermanence
-    ../../modules/common/impermanence.nix
-
     # Reusable hardware & system modules
     ../../modules/hardware/rpi5.nix
     ../../modules/common/nix.nix
+    ../../modules/common/security.nix
     ../../modules/common/network.nix
     ../../modules/common/users.nix
+    ../../modules/common/impermanence.nix
     ../../modules/desktop/plasma.nix
     ../../modules/profiles/dev.nix
   ];

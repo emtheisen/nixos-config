@@ -11,6 +11,9 @@
       max-jobs = 2;
       cores = 4;
 
+      allowed-users = [ "@wheel" ];
+      trusted-users = [ "@wheel" ];
+
       extra-substituters = [
         ("https://" + "nixos-raspberrypi.cachix.org")
       ];
