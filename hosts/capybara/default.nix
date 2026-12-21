@@ -1,4 +1,9 @@
-{ config, nixos-raspberrypi, ... }:
+{
+  config,
+  pkgs,
+  nixos-raspberrypi,
+  ...
+}:
 
 {
   imports = [
@@ -68,6 +73,14 @@
     interval = "weekly";
     fileSystems = [ "/" ];
   };
+
+  # Enable weekly TRIMming of filesystems
+  services.fstrim.enable = true;
+
+  # Ensure automount w/timeout of /boot and /boot/firmware are present before TRIMming
+  systemd.services.fstrim.serviceConfig.ExecStartPre = [
+    "-+${pkgs.coreutils}/bin/stat /boot/. /boot/firmware/."
+  ];
 
   # BTRFS snapshotting
   services.btrbk.instances.local = {
