@@ -28,9 +28,11 @@
     enable = true;
     openFirewall = true;
     settings = {
-      X11Forwarding = true;
       PasswordAuthentication = false;
-      PermitRootLogin = "prohibit-password";
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+      X11Forwarding = false;
+      AllowUsers = [ "etheisen" ];
     };
   };
 
