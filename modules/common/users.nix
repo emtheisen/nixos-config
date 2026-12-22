@@ -1,5 +1,30 @@
-{ pkgs, ... }:
+{
+  lib,
+  pkgs,
+  hostSpec,
+  ...
+}:
 
+let
+  mkUser =
+    name:
+    {
+      fullName ? name,
+      shell ? pkgs.bash,
+      extraGroups ? [ ],
+      packages ? [ ],
+      authorizedKeys ? [ ],
+    }:
+    {
+      description = fullName;
+      isNormalUser = true;
+      inherit shell extraGroups packages;
+      hashedPasswordFile = "/persist/passwords/${name}";
+      openssh.authorizedKeys.keys = authorizedKeys;
+    };
+
+  extraUsers = lib.remove hostSpec.username (hostSpec.users or [ ]);
+in
 {
   security.polkit.enable = true;
   security.sudo = {
@@ -23,28 +48,42 @@
     }
   ];
 
-  users.users.etheisen = {
-    description = "Erik Theisen";
-    isNormalUser = true;
-    shell = pkgs.fish;
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-      "video"
-      "render"
-      "dialout"
-      "gpio"
-      "spi"
-      "i2c"
-      "docker"
-      "wireshark"
-    ];
-    packages = with pkgs; [
-      fzf
-      tree
-      rustup
-    ];
-    hashedPasswordFile = "/persist/passwords/etheisen";
-    openssh.authorizedKeys.keys = [ ];
-  };
+  users.defaultUserShell = pkgs.bash;
+  users.mutableUsers = false;
+
+  users.users = {
+    root.hashedPasswordFile = "/persist/passwords/root";
+
+    ${hostSpec.username} = mkUser hostSpec.username {
+      inherit (hostSpec) fullName;
+      shell = pkgs.fish;
+      extraGroups = [
+        "wheel"
+        "networkmanager"
+        "video"
+        "render"
+        "dialout"
+        "gpio"
+        "spi"
+        "i2c"
+        "docker"
+        "wireshark"
+      ];
+      packages = with pkgs; [
+        fzf
+        rustup
+      ];
+      authorizedKeys = [ ];
+    };
+  }
+  // lib.genAttrs extraUsers (
+    name:
+    mkUser name {
+      extraGroups = [
+        "networkmanager"
+        "video"
+        "render"
+      ];
+    }
+  );
 }

@@ -1,5 +1,18 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  hostSpec,
+  ...
+}:
 
+let
+  usersWithKeys = lib.attrNames (
+    lib.filterAttrs (
+      _: u: u.isNormalUser && (u.openssh.authorizedKeys.keys or [ ]) != [ ]
+    ) config.users.users
+  );
+in
 {
   networking = {
     networkmanager = {
@@ -32,7 +45,7 @@
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
       X11Forwarding = false;
-      AllowUsers = [ "etheisen" ];
+      AllowUsers = lib.unique ((hostSpec.sshUsers or [ ]) ++ usersWithKeys);
     };
   };
 

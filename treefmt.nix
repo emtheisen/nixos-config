@@ -4,9 +4,22 @@ _:
   projectRootFile = "flake.nix";
 
   programs = {
-    nixfmt.enable = true;
-    deadnix.enable = true;
-    statix.enable = true;
+    deadnix = {
+      enable = true;
+      priority = 1;
+    };
+    statix = {
+      enable = true;
+      priority = 2;
+    };
+    nixfmt = {
+      enable = true;
+      priority = 3;
+    };
     mdformat.enable = true;
   };
+
+  settings.global.excludes = [
+    "flake.lock"
+  ];
 }

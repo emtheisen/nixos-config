@@ -31,6 +31,22 @@
       treefmtEval = forSystems allSystems (
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
+
+      mkRpiHost =
+        {
+          hostName,
+          hostPath,
+          hostSpec,
+        }:
+        nixos-raspberrypi.lib.nixosSystemFull {
+          specialArgs = inputs // {
+            inherit nixpkgs hostSpec;
+          };
+          modules = [
+            { networking.hostName = hostName; }
+            hostPath
+          ];
+        };
     in
     {
       formatter = forSystems allSystems (system: treefmtEval.${system}.config.build.wrapper);
@@ -54,13 +70,21 @@
       );
 
       nixosConfigurations = {
-        capybara = nixos-raspberrypi.lib.nixosSystemFull {
-          specialArgs = inputs // {
-            inherit nixpkgs;
+        capybara = mkRpiHost {
+          hostName = "capybara";
+          hostPath = ./hosts/capybara;
+          hostSpec = {
+            username = "etheisen";
+            fullName = "Erik Theisen";
+            users = [
+              "etheisen"
+            ];
+            sshUsers = [ "etheisen" ];
+            flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
+            timeZone = "America/New_York";
+            luksUuid = "6f46999f-1de7-4a70-863e-2b3a1ac2d323";
+            swapDevice = "/dev/vg/swap";
           };
-          modules = [
-            ./hosts/capybara
-          ];
         };
       };
     };

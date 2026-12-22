@@ -1,7 +1,20 @@
-{ pkgs, ... }:
+{ pkgs, hostSpec, ... }:
 
+let
+  pgUsers = hostSpec.users or [ hostSpec.username ];
+in
 {
   virtualisation.docker.enable = true;
+
+  services.postgresql = {
+    enable = true;
+    ensureDatabases = pgUsers;
+    ensureUsers = map (user: {
+      name = user;
+      ensureDBOwnership = true;
+      ensureClauses.superuser = user == hostSpec.username;
+    }) pgUsers;
+  };
 
   programs.wireshark = {
     enable = true;
@@ -71,8 +84,7 @@
     ruff
     basedpyright
 
-    # Databases, Shell/Nix Tooling & CLI Utilities
-    postgresql
+    # Shell/Nix Tooling & CLI Utilities
     ripgrep
     fd
     fastfetch

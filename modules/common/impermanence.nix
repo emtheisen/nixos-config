@@ -25,8 +25,8 @@
 
         # Delete any nested subvolumes systemd created inside @ (e.g. portables/machines)
         btrfs subvolume list -o /mnt/@ |
-          cut -f9 -d' ' |
-          while read -r subvolume; do
+          cut -f9- -d' ' |
+          while IFS= read -r subvolume; do
             echo "Deleting nested subvolume /$subvolume..."
             btrfs subvolume delete "/mnt/$subvolume"
           done

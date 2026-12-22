@@ -2,6 +2,7 @@
   config,
   pkgs,
   nixos-raspberrypi,
+  hostSpec,
   ...
 }:
 
@@ -27,8 +28,7 @@
     ../../modules/profiles/dev.nix
   ];
 
-  networking.hostName = "capybara";
-  time.timeZone = "America/New_York";
+  time.timeZone = hostSpec.timeZone;
 
   nix.registry.capybara = {
     from = {
@@ -36,7 +36,7 @@
       type = "indirect";
     };
     to = {
-      path = "/home/etheisen/nixos-config";
+      path = hostSpec.flakeDir;
       type = "path";
     };
   };
@@ -44,8 +44,6 @@
   # Boot & ZRAM tuning for 16K page-size kernel
   boot.loader.raspberry-pi.bootloader = "kernel";
   boot.tmp.useTmpfs = true;
-  # Raspberry Pi 5 does not support ACPI S4 hibernation
-  #boot.resumeDevice = "/dev/vg/swap";
   boot.kernel.sysctl."vm.swappiness" = 180;
 
   zramSwap = {
@@ -57,13 +55,8 @@
 
   swapDevices = [
     {
-      device = "/.swapvol/swapfile";
-      size = 16384;
-      priority = 3;
-    }
-    {
-      device = "/dev/vg/swap";
-      priority = 2;
+      device = hostSpec.swapDevice;
+      priority = 10;
     }
   ];
 

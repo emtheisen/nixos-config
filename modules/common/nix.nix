@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, hostSpec, ... }:
 
 {
   nix = {
@@ -8,14 +8,14 @@
         "flakes"
       ];
       auto-optimise-store = true;
-      max-jobs = 2;
+      max-jobs = 1;
       cores = 4;
 
       allowed-users = [ "@wheel" ];
       trusted-users = [ "@wheel" ];
 
       extra-substituters = [
-        ("https://" + "nixos-raspberrypi.cachix.org")
+        "https://cachix.org"
       ];
       extra-trusted-public-keys = [
         "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
@@ -28,6 +28,16 @@
       options = "--delete-older-than 30d";
     };
   };
+
+  environment.etc."nixos/flake.nix".text = ''
+    {
+      description = "Local stub forwarding /etc/nixos to user-managed nixos-config";
+
+      inputs.main.url = "path:${hostSpec.flakeDir}";
+
+      outputs = { main, ... }: main;
+    }
+  '';
 
   nixpkgs.config.allowUnfree = true;
 
@@ -45,7 +55,7 @@
   # Enable nh pointing to your user-owned flake repo
   programs.nh = {
     enable = true;
-    flake = "/home/etheisen/nixos-config";
+    flake = hostSpec.flakeDir;
   };
 
   # Run dynamically linked precompiled binaries smoothly
