@@ -14,8 +14,9 @@
     nixos-raspberrypi.nixosModules.raspberry-pi-5.display-vc4
     "${nixos-raspberrypi}/modules/nice-looking-console.nix"
 
-    # Host-specific disk & LUKS layout
+    # Host-specific kernel initrd modules & reusable Btrfs/LUKS/LVM disko layout
     ./hardware-configuration.nix
+    ../../modules/hardware/btrfs-luks-disko.nix
 
     # Reusable hardware & system modules
     ../../modules/hardware/rpi5.nix
@@ -30,9 +31,9 @@
 
   time.timeZone = hostSpec.timeZone;
 
-  nix.registry.capybara = {
+  nix.registry.${hostSpec.hostName} = {
     from = {
-      id = "capybara";
+      id = hostSpec.hostName;
       type = "indirect";
     };
     to = {
@@ -53,13 +54,6 @@
     priority = 100;
   };
 
-  swapDevices = [
-    {
-      device = hostSpec.swapDevice;
-      priority = 10;
-    }
-  ];
-
   # Filesystem maintenance
   services.btrfs.autoScrub = {
     enable = true;
@@ -67,10 +61,7 @@
     fileSystems = [ "/" ];
   };
 
-  # Enable weekly TRIMming of filesystems
   services.fstrim.enable = true;
-
-  # Ensure automount w/timeout of /boot and /boot/firmware are present before TRIMming
   systemd.services.fstrim.serviceConfig.ExecStartPre = [
     "-+${pkgs.coreutils}/bin/stat /boot/. /boot/firmware/."
   ];

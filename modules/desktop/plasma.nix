@@ -7,7 +7,6 @@
   services.xserver = {
     enable = true;
     xkb.layout = "us";
-    xkb.options = "ctrl:swapcaps";
   };
 
   # Enables Plasma 6, libinput, XDG portals, and plasma-nm automatically

@@ -16,6 +16,7 @@ _:
       enable = true;
       priority = 3;
     };
+    shfmt.enable = true;
     mdformat.enable = true;
   };
 

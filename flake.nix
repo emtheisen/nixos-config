@@ -1,13 +1,19 @@
 {
-  description = "Erik's Modular NixOS system configuration for Raspberry Pi 5 boards";
+  description = "Erik's Modular NixOS system configuration for Raspberry Pi and UEFI systems";
 
   inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+
     nixos-raspberrypi = {
       url = "github:nvmd/nixos-raspberrypi/main";
     };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixos-raspberrypi/nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     impermanence = {
       url = "github:nix-community/impermanence";
@@ -19,12 +25,12 @@
   outputs =
     {
       self,
+      nixpkgs,
       nixos-raspberrypi,
       treefmt-nix,
       ...
     }@inputs:
     let
-      nixpkgs = nixos-raspberrypi.inputs.nixpkgs;
       allSystems = nixpkgs.lib.systems.flakeExposed;
       forSystems = systems: f: nixpkgs.lib.genAttrs systems f;
 
@@ -32,18 +38,23 @@
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
 
-      mkRpiHost =
+      mkHost =
         {
-          hostName,
           hostPath,
           hostSpec,
         }:
-        nixos-raspberrypi.lib.nixosSystemFull {
+        let
+          isRpi = hostSpec.isRaspberryPi or true;
+          hostNixpkgs = if isRpi then nixos-raspberrypi.inputs.nixpkgs else nixpkgs;
+          builder = if isRpi then nixos-raspberrypi.lib.nixosSystemFull else hostNixpkgs.lib.nixosSystem;
+        in
+        builder {
           specialArgs = inputs // {
-            inherit nixpkgs hostSpec;
+            nixpkgs = hostNixpkgs;
+            inherit hostSpec;
           };
           modules = [
-            { networking.hostName = hostName; }
+            { networking.hostName = hostSpec.hostName; }
             hostPath
           ];
         };
@@ -64,28 +75,51 @@
           default = pkgs.mkShell {
             nativeBuildInputs = with pkgs; [
               nix-output-monitor
+              disko
+              nixos-anywhere
             ];
           };
         }
       );
 
       nixosConfigurations = {
-        capybara = mkRpiHost {
-          hostName = "capybara";
+        capybara = mkHost {
           hostPath = ./hosts/capybara;
           hostSpec = {
+            hostName = "capybara";
+            isRaspberryPi = true;
+            hasFirmwarePartition = true;
             username = "etheisen";
             fullName = "Erik Theisen";
-            users = [
-              "etheisen"
-            ];
+            users = [ "etheisen" ];
             sshUsers = [ "etheisen" ];
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
+            diskDevice = "/dev/nvme0n1";
             luksUuid = "6f46999f-1de7-4a70-863e-2b3a1ac2d323";
-            swapDevice = "/dev/vg/swap";
+            swapSize = "16G";
+            pageSize = 16384;
           };
         };
+
+        # Example non-Raspberry Pi UEFI host (x86_64 or aarch64 PC/NUC):
+        # desktop = mkHost {
+        #   hostPath = ./hosts/desktop;
+        #   hostSpec = {
+        #     hostName = "desktop";
+        #     isRaspberryPi = false;
+        #     hasFirmwarePartition = false;
+        #     username = "etheisen";
+        #     fullName = "Erik Theisen";
+        #     users = [ "etheisen" ];
+        #     sshUsers = [ "etheisen" ];
+        #     flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
+        #     timeZone = "America/New_York";
+        #     diskDevice = "/dev/nvme0n1";
+        #     swapSize = "16G";
+        #     pageSize = 4096;
+        #   };
+        # };
       };
     };
 }
