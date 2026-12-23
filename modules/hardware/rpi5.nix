@@ -107,7 +107,7 @@
 
   # Hardware watchdog recovery if the kernel deadlocks
   systemd.settings.Manager = {
-    RuntimeWatchdogSec = "15s";
+    RuntimeWatchdogSec = "60s";
     RebootWatchdogSec = "2min";
   };
 

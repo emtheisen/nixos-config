@@ -105,9 +105,11 @@
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
             diskDevice = "/dev/nvme0n1";
+            luksName = "luksroot";
+            vgName = "vg";
+            luksUuid = "6f46999f-1de7-4a70-863e-2b3a1ac2d323";
             firmwareUuid = "6E90-CBE7";
             espUuid = "6F7D-1CDC";
-            luksUuid = "6f46999f-1de7-4a70-863e-2b3a1ac2d323";
             swapSize = "16G";
             pageSize = 16384;
           };
@@ -128,12 +130,12 @@
             diskDevice = "/dev/sda";
             luksName = "luks_usb";
             vgName = "vg_usb";
-            swapSize = "8G";
+            swapSize = "16G";
             pageSize = 16384;
           };
         };
 
-        # Example non-Raspberry Pi UEFI host (x86_64 or aarch64 PC/NUC):
+        # Example non-Raspberry Pi 5 UEFI host (x86_64 or aarch64 PC/NUC):
         # desktop = mkHost {
         #   hostPath = ./hosts/desktop;
         #   hostSpec = {
