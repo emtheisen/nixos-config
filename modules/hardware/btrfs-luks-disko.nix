@@ -8,8 +8,10 @@
 let
   pageSize = toString (hostSpec.pageSize or 4096);
   hasFirmware = hostSpec.hasFirmwarePartition or true;
-  luksName = hostSpec.luksName or "luks_${hostSpec.hostName}";
-  vgName = hostSpec.vgName or "vg_${hostSpec.hostName}";
+  safeHost = builtins.replaceStrings [ "-" ] [ "_" ] hostSpec.hostName;
+  luksName = hostSpec.luksName or "luks_${safeHost}";
+  vgName = hostSpec.vgName or "vg_${safeHost}";
+  partSuffix = if hostSpec.hostName == "capybara" then "" else "-${hostSpec.hostName}";
 
   btrfsCommonOpts = [
     "compress=zstd:1"
@@ -37,7 +39,7 @@ in
   };
 
   boot.initrd.luks.devices.${luksName} = {
-    # Pin by UUID if specified in hostSpec (prevents PARTLABEL collisions across drives)
+    # Pin by UUID if specified in hostSpec (for pre-existing installs)
     device = lib.mkIf (hostSpec ? luksUuid) (lib.mkForce "/dev/disk/by-uuid/${hostSpec.luksUuid}");
     allowDiscards = true;
     bypassWorkqueues = true;
@@ -52,7 +54,7 @@ in
         partitions =
           (lib.optionalAttrs hasFirmware {
             FIRMWARE = {
-              label = "FIRMWARE";
+              label = "FIRMWARE${partSuffix}";
               size = "1G";
               type = "0700"; # msftdata
               attributes = [ 62 ]; # hidden
@@ -70,7 +72,7 @@ in
           })
           // {
             ESP = {
-              label = "ESP";
+              label = "ESP${partSuffix}";
               size = "1G";
               type = "EF00"; # boot, esp
               attributes = lib.optionals hasFirmware [ 2 ]; # legacy_boot on RPi
@@ -85,7 +87,7 @@ in
                 ];
               };
             };
-            system = {
+            "system${partSuffix}" = {
               size = "100%";
               type = "8E00"; # lvm
               content = {
@@ -185,5 +187,4 @@ in
   );
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/var/log".neededForBoot = true;
-
 }

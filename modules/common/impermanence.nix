@@ -1,8 +1,9 @@
 { impermanence, hostSpec, ... }:
 
 let
-  luksName = hostSpec.luksName or "luks_${hostSpec.hostName}";
-  vgName = hostSpec.vgName or "vg_${hostSpec.hostName}";
+  safeHost = builtins.replaceStrings [ "-" ] [ "_" ] hostSpec.hostName;
+  luksName = hostSpec.luksName or "luks_${safeHost}";
+  vgName = hostSpec.vgName or "vg_${safeHost}";
 in
 {
   imports = [
