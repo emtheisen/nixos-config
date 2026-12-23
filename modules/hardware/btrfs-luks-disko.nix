@@ -8,6 +8,8 @@
 let
   pageSize = toString (hostSpec.pageSize or 4096);
   hasFirmware = hostSpec.hasFirmwarePartition or true;
+  luksName = hostSpec.luksName or "luks_${hostSpec.hostName}";
+  vgName = hostSpec.vgName or "vg_${hostSpec.hostName}";
 
   btrfsCommonOpts = [
     "compress=zstd:1"
@@ -34,8 +36,8 @@ in
     efi.canTouchEfiVariables = true;
   };
 
-  boot.initrd.luks.devices.luksroot = {
-    # Pin by UUID if specified in hostSpec (prevents PARTLABEL collisions with inserted SD cards)
+  boot.initrd.luks.devices.${luksName} = {
+    # Pin by UUID if specified in hostSpec (prevents PARTLABEL collisions across drives)
     device = lib.mkIf (hostSpec ? luksUuid) (lib.mkForce "/dev/disk/by-uuid/${hostSpec.luksUuid}");
     allowDiscards = true;
     bypassWorkqueues = true;
@@ -88,7 +90,7 @@ in
               type = "8E00"; # lvm
               content = {
                 type = "luks";
-                name = "luksroot";
+                name = luksName;
                 passwordFile = "/tmp/secret.key";
                 extraFormatArgs = [
                   "--label"
@@ -100,7 +102,7 @@ in
                 };
                 content = {
                   type = "lvm_pv";
-                  vg = "vg";
+                  vg = vgName;
                 };
               };
             };
@@ -108,7 +110,7 @@ in
       };
     };
 
-    lvm_vg.vg = {
+    lvm_vg.${vgName} = {
       type = "lvm_vg";
       lvs = {
         swap = {
@@ -138,7 +140,7 @@ in
             ];
             postCreateHook = ''
               MNT=$(mktemp -d)
-              mount -t btrfs /dev/vg/root "$MNT"
+              mount -t btrfs /dev/${vgName}/root "$MNT"
               btrfs subvolume snapshot -r "$MNT/@" "$MNT/@fresh"
               umount "$MNT"
               rmdir "$MNT"
@@ -175,6 +177,13 @@ in
     };
   };
 
+  fileSystems."/boot".device = lib.mkIf (hostSpec ? espUuid) (
+    lib.mkForce "/dev/disk/by-uuid/${hostSpec.espUuid}"
+  );
+  fileSystems."/boot/firmware".device = lib.mkIf (hostSpec ? firmwareUuid) (
+    lib.mkForce "/dev/disk/by-uuid/${hostSpec.firmwareUuid}"
+  );
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/var/log".neededForBoot = true;
+
 }

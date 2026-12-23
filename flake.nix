@@ -1,6 +1,15 @@
 {
   description = "Erik's Modular NixOS system configuration for Raspberry Pi and UEFI systems";
 
+  nixConfig = {
+    extra-substituters = [
+      "https://nixos-raspberrypi.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -96,8 +105,30 @@
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
             diskDevice = "/dev/nvme0n1";
+            firmwareUuid = "6E90-CBE7";
+            espUuid = "6F7D-1CDC";
             luksUuid = "6f46999f-1de7-4a70-863e-2b3a1ac2d323";
             swapSize = "16G";
+            pageSize = 16384;
+          };
+        };
+
+        capybara-usb = mkHost {
+          hostPath = ./hosts/capybara;
+          hostSpec = {
+            hostName = "capybara-usb";
+            isRaspberryPi = true;
+            hasFirmwarePartition = true;
+            username = "etheisen";
+            fullName = "Erik Theisen";
+            users = [ "etheisen" ];
+            sshUsers = [ "etheisen" ];
+            flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
+            timeZone = "America/New_York";
+            diskDevice = "/dev/sda";
+            luksName = "luks_usb";
+            vgName = "vg_usb";
+            swapSize = "8G";
             pageSize = 16384;
           };
         };

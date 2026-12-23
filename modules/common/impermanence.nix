@@ -1,5 +1,9 @@
-{ impermanence, ... }:
+{ impermanence, hostSpec, ... }:
 
+let
+  luksName = hostSpec.luksName or "luks_${hostSpec.hostName}";
+  vgName = hostSpec.vgName or "vg_${hostSpec.hostName}";
+in
 {
   imports = [
     impermanence.nixosModules.impermanence
@@ -11,17 +15,17 @@
     services.rollback = {
       description = "Rollback Btrfs root (@) subvolume to @fresh";
       wantedBy = [ "initrd.target" ];
-      requires = [ "dev-vg-root.device" ];
+      requires = [ "dev-${vgName}-root.device" ];
       after = [
-        "systemd-cryptsetup@luksroot.service"
-        "dev-vg-root.device"
+        "systemd-cryptsetup@${luksName}.service"
+        "dev-${vgName}-root.device"
       ];
       before = [ "sysroot.mount" ];
       unitConfig.DefaultDependencies = "no";
       serviceConfig.Type = "oneshot";
       script = ''
         mkdir -p /mnt
-        mount -t btrfs -o subvol=/ /dev/vg/root /mnt
+        mount -t btrfs -o subvol=/ /dev/${vgName}/root /mnt
 
         # Delete any nested subvolumes systemd created inside @ (e.g. portables/machines)
         btrfs subvolume list -o /mnt/@ |
