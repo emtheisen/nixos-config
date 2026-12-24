@@ -23,13 +23,29 @@
     forceRun = true;
   };
 
-  # Audio (PipeWire)
+  # Audio (PipeWire + WirePlumber with Raspberry Pi 5 vc4-hdmi IEC958 fix)
   security.rtkit.enable = true;
   services.pulseaudio.enable = false;
   services.pipewire = {
     enable = true;
     alsa.enable = true;
     pulse.enable = true;
+
+    wireplumber.extraConfig."50-vc4-hdmi-fix" = {
+      "monitor.alsa.rules" = [
+        {
+          matches = [
+            { "node.name" = "~alsa_output.platform-107c70.*"; }
+          ];
+          actions.update-props = {
+            "api.alsa.disable-iec958" = true;
+            "audio.format" = "S16LE";
+            "audio.rate" = 48000;
+            "audio.channels" = 2;
+          };
+        }
+      ];
+    };
   };
 
   environment.etc."mpv/mpv.conf".text = ''
