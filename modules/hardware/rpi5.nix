@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   hardware.raspberry-pi.config = {
@@ -130,6 +135,25 @@
 
   # Pi 5 V3D/VC4 Hardware Acceleration
   hardware.graphics.enable = true;
+
+  # Raspberry Pi 5 BCM2712 vc4-hdmi IEC958 framing fix (active when PipeWire is enabled)
+  services.pipewire.wireplumber.extraConfig."50-vc4-hdmi-fix" =
+    lib.mkIf config.services.pipewire.enable
+      {
+        "monitor.alsa.rules" = [
+          {
+            matches = [
+              { "node.name" = "~alsa_output.platform-107c70.*"; }
+            ];
+            actions.update-props = {
+              "api.alsa.disable-iec958" = true;
+              "audio.format" = "S16LE";
+              "audio.rate" = 48000;
+              "audio.channels" = 2;
+            };
+          }
+        ];
+      };
 
   # Raspberry Pi firmware tools (`vcgencmd`, `rpi-eeprom-config`) & RP1 GPIO CLI
   environment.systemPackages = with pkgs; [
