@@ -74,6 +74,7 @@
     e2fsprogs
     compsize
     parted
+    caligula
     pciutils
     usbutils
     psmisc

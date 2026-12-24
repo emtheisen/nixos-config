@@ -76,5 +76,7 @@
     vlc
     audacity
     gparted
+    popsicle
   ];
+
 }
