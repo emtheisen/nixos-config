@@ -20,6 +20,9 @@
       inputs.nixpkgs.follows = "";
       inputs.home-manager.follows = "";
     };
+    wolfram-rpi = {
+      url = "path:/persist/wolfram";
+    };
   };
 
   nixConfig = {
@@ -37,6 +40,7 @@
       nixpkgs,
       nixos-raspberrypi,
       treefmt-nix,
+      wolfram-rpi,
       ...
     }@inputs:
     let
@@ -51,6 +55,7 @@
         {
           hostPath,
           hostSpec,
+          extraModules ? [ ],
         }:
         let
           isRpi = hostSpec.isRaspberryPi or true;
@@ -65,7 +70,8 @@
           modules = [
             { networking.hostName = hostSpec.hostName; }
             hostPath
-          ];
+          ]
+          ++ extraModules;
         };
     in
     {
@@ -94,6 +100,9 @@
       nixosConfigurations = {
         capybara = mkHost {
           hostPath = ./hosts/capybara;
+          extraModules = [
+            wolfram-rpi.nixosModules.default
+          ];
           hostSpec = {
             hostName = "capybara";
             isRaspberryPi = true;

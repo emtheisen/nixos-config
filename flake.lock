@@ -156,7 +156,8 @@
         "impermanence": "impermanence",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs": "nixpkgs_2",
-        "treefmt-nix": "treefmt-nix"
+        "treefmt-nix": "treefmt-nix",
+        "wolfram-rpi": "wolfram-rpi"
       }
     },
     "treefmt-nix": {
@@ -177,6 +178,18 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
+      }
+    },
+    "wolfram-rpi": {
+      "locked": {
+        "lastModified": 1798170191,
+        "narHash": "sha256-mZbZ1tdcr/uIH6HHaHa8ngf3tYmr/gwjt32JcQNSRJI=",
+        "path": "/persist/wolfram",
+        "type": "path"
+      },
+      "original": {
+        "path": "/persist/wolfram",
+        "type": "path"
       }
     }
   },

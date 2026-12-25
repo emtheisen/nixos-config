@@ -6,4 +6,3 @@
 # Result symlinks from running raw nix builds locally
 result
 result-*
-modules/profiles/wolfram-rpi.nix

@@ -29,7 +29,7 @@
     ../../modules/desktop/plasma.nix
     ../../modules/profiles/dev.nix
   ]
-  ++ lib.optional (builtins.pathExists ../../modules/profiles/wolfram-rpi.nix) ../../modules/profiles/wolfram-rpi.nix;
+  ++ lib.optional (builtins.pathExists /persist/wolfram-rpi.nix) /persist/wolfram-rpi.nix;
 
   time.timeZone = hostSpec.timeZone;
 
