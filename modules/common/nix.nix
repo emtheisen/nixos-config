@@ -70,7 +70,7 @@
     man-pages-posix
     cachix
     cryptsetup
-    lvm2_vdo
+    #lvm2_vdo
     e2fsprogs
     compsize
     parted

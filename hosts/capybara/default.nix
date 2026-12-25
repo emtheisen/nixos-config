@@ -1,6 +1,7 @@
 {
   config,
   pkgs,
+  lib,
   nixos-raspberrypi,
   hostSpec,
   ...
@@ -27,7 +28,8 @@
     ../../modules/common/impermanence.nix
     ../../modules/desktop/plasma.nix
     ../../modules/profiles/dev.nix
-  ];
+  ]
+  ++ lib.optional (builtins.pathExists ../../modules/profiles/wolfram-rpi.nix) ../../modules/profiles/wolfram-rpi.nix;
 
   time.timeZone = hostSpec.timeZone;
 

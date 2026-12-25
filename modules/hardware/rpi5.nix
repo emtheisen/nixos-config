@@ -131,6 +131,7 @@
 
     SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
     SUBSYSTEM=="spidev", KERNEL=="spidev*", GROUP="spi", MODE="0660"
+    SUBSYSTEM=="misc", KERNEL=="vcio*", GROUP="video", MODE="0660"
   '';
 
   # Pi 5 V3D/VC4 Hardware Acceleration
@@ -157,7 +158,6 @@
 
   # Raspberry Pi firmware tools (`vcgencmd`, `rpi-eeprom-config`) & RP1 GPIO CLI
   environment.systemPackages = with pkgs; [
-    libraspberrypi
     raspberrypi-eeprom
     libgpiod
   ];
