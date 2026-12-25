@@ -182,8 +182,8 @@
     },
     "wolfram-rpi": {
       "locked": {
-        "lastModified": 1798172274,
-        "narHash": "sha256-5jrXPtTXXCGmdPp8v8ygHuo4Ufb/BQmsUe5XmFs4fwA=",
+        "lastModified": 1798189546,
+        "narHash": "sha256-7LNvhhzu6nrhZmZO+jX0YFfBriPIXf9zQ1bMVNv2HxM=",
         "path": "/persist/wolfram",
         "type": "path"
       },
