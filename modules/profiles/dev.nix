@@ -98,7 +98,47 @@ in
     # Erlang & Elixir
     erlang
     rebar3
-    erlang-language-platform
+    watchman
+    (rustPlatform.buildRustPackage rec {
+      pname = "erlang-language-platform";
+      version = "2026-01-15";
+
+      src = fetchFromGitHub {
+        owner = "WhatsApp";
+        repo = "erlang-language-platform";
+        rev = version;
+        hash = "sha256-8mXBzhgdQW0VGHSHLXLNDtIjFoPDOLmq5t4b6z4CDcY=";
+      };
+
+      cargoHash = "sha256-uROezNtNtEFHJLkeu40v7Bpc7cHrM5q1KKyk2yo2K5w=";
+
+      cargoBuildFlags = [
+        "--package"
+        "elp"
+        "--no-default-features"
+      ];
+
+      preBuild = ''
+        export HOME="$TMPDIR"
+        export REBAR_OFFLINE=1
+        touch "$TMPDIR/eqwalizer.jar"
+        export ELP_EQWALIZER_PATH="$TMPDIR/eqwalizer.jar"
+        mkdir -p ../eqwalizer/eqwalizer_support
+      '';
+
+      nativeBuildInputs = [
+        rebar3
+        pkg-config
+        protobuf
+      ];
+
+      buildInputs = [
+        openssl
+        sqlite
+      ];
+
+      doCheck = false;
+    })
     elixir
     elixir-ls
 
