@@ -100,6 +100,8 @@
     p7zip
     xz
     zstd
+    tmux
+    screen
     (writeShellScriptBin "lsinitrd" ''
       set -euo pipefail
       initrd="$(readlink -f "''${1:-/run/current-system/initrd}")"
