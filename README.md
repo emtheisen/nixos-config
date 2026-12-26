@@ -1,6 +1,6 @@
 # 🐾 Capybara: Modular NixOS Flake for Raspberry Pi & UEFI Systems
 
-This repository contains the modular, pure-Flake NixOS system configuration for **Capybara**, a Raspberry Pi 5 (`aarch64-linux`) desktop and embedded Linux development workstation, structured for turnkey deployment across both Raspberry Pi boards and standard UEFI systems. It builds on [nvmd/nixos-raspberrypi](https://github.com) and [nix-community/disko](https://github.com) for native Raspberry Pi 5 hardware support, a 16K page-size kernel, declarative LUKS-on-LVM-on-Btrfs storage provisioning, an impermanent root filesystem (`@` → `@fresh`), automated `btrbk` snapshots, and non-root access to GPIO, SPI, I2C, and UART peripherals.
+This repository contains the modular, pure-Flake NixOS system configuration for **Capybara**, a Raspberry Pi 5 (`aarch64-linux`) desktop and embedded Linux development workstation, structured for turnkey deployment across both Raspberry Pi boards and standard UEFI systems. It builds on [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) and [nix-community/disko](https://github.com/nix-community/disko) for native Raspberry Pi 5 hardware support, a 16K page-size kernel, declarative LUKS-on-LVM-on-Btrfs storage provisioning, an impermanent root filesystem (`@` → `@fresh`), automated `btrbk` snapshots, and non-root access to GPIO, SPI, I2C, and UART peripherals.
 
 ______________________________________________________________________
 
@@ -53,7 +53,7 @@ ______________________________________________________________________
 - **Host-Scoped Storage Isolation (`capybara` & `capybara-usb`)**: Defaults LUKS mapper names (`luks_<host>`), LVM volume groups (`vg_<host>`), and GPT `PARTLABEL`s (`FIRMWARE-<host>`, `ESP-<host>`, `disk-main-system-<host>`) per host so a portable USB SSD recovery target (`capybara-usb`) can be plugged in and booted alongside `capybara`'s NVMe drive with zero udev or LVM collisions.
 - **Impermanent Root (`@` → `@fresh`) & `btrbk` Snapshots**: A stage-1 systemd service (`rollback.service`) safely removes any nested subvolumes and resets `@` to the pristine read-only `@fresh` snapshot on every boot while `impermanence` persists essential `/etc` and `/var/lib` state in `/persist`. `services.btrbk` takes hourly read-only snapshots of `/home` and `/persist` into `/.snapshot` (`24h 7d 4w`), paired with weekly `btrfs scrub` and automount-aware `fstrim` (with a `5min` idle timeout on `/boot` and `/boot/firmware`).
 - **Raspberry Pi 5 Peripherals & Cooling**: Configures a 4-stage PWM fan curve (50°C–75°C), RTC battery charging (`rtc_bbat_vchg`), hardware watchdog (`RuntimeWatchdogSec = "60s"`), V3D/VC4 Wayland acceleration, `vcgencmd` / `rpi-eeprom-config`, and non-root `0660` device access for RP1 GPIO (`gpiochip0`), SPI (`/dev/spidev0.*`), I2C (`/dev/i2c-1`), and UART.
-- **Multi-User & Service Automation**: Uses `users.mutableUsers = false` with `yescrypt` hashes in `/persist/passwords`, a `mkUser` helper (`bash` default shell, `fish` for `etheisen`), auto-wired SSH `AllowUsers` (from `hostSpec.sshUsers` and declarative `authorizedKeys`), and auto-provisioned PostgreSQL databases and roles for `hostSpec.users`.
+- **Multi-User & Service Automation**: Uses `users.mutableUsers = false` with `yescrypt` hashes in `/persist/passwords`, a `mkUser` helper (`bash` default shell, `fish` for `myself`), auto-wired SSH `AllowUsers` (from `hostSpec.sshUsers` and declarative `authorizedKeys`), and auto-provisioned PostgreSQL databases and roles for `hostSpec.users`.
 - **Security Hardening**: Enforces locked-down SSH (`PermitRootLogin = "no"`, `X11Forwarding = false`), `umask=0077` on `/boot` and `/boot/firmware`, restricted Nix daemon access (`@wheel`, `max-jobs = 1`, `cores = 4`), hardened `sysctl` flags, and on-demand `lynis` / `vulnix` auditing.
 
 ______________________________________________________________________
@@ -72,7 +72,7 @@ nh os build    # Optional dry-run / build check
 nh os switch   # Activate new generation (use `nh os boot` + reboot when changing fileSystems.*)
 ```
 
-*(A declaratively generated `/etc/nixos/flake.nix` stub and the `${hostSpec.hostName}` flake registry alias automatically forward standard `nix` or `nixos-rebuild` commands to `~/Projects/nixos/nixos-config`.)*
+_(A declaratively generated `/etc/nixos/flake.nix` stub and the `${hostSpec.hostName}` flake registry alias automatically forward standard `nix` or `nixos-rebuild` commands to `~/Projects/nixos/nixos-config`.)_
 
 ### Turnkey Bare-Metal Deployment (`scripts/deploy.sh`)
 
@@ -95,9 +95,9 @@ ______________________________________________________________________
 
 To avoid compiling the custom Raspberry Pi 5 kernel and overlays from source, `mkHost` in `flake.nix` uses `nixos-raspberrypi.inputs.nixpkgs` for Raspberry Pi hosts (`isRaspberryPi = true`) while using top-level `nixpkgs` (`nixos-26.05`) for standard UEFI hosts (`isRaspberryPi = false`), and declares `nixConfig` so `nixos-install` / `nixos-anywhere` automatically pull prebuilt binaries from Cachix:
 
-- **Upstream Framework**: [nvmd/nixos-raspberrypi](https://github.com)
-- **Declarative Partitioning**: [nix-community/disko](https://github.com)
-- **Impermanence Module**: [nix-community/impermanence](https://github.com)
-- **Cache URL**: `https://cachix.org`
+- **Upstream Framework**: [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi)
+- **Declarative Partitioning**: [nix-community/disko](https://github.com/nix-community/disko)
+- **Impermanence Module**: [nix-community/impermanence](https://github.com/nix-community/impermanence)
+- **Cachix**: [nixos-raspberrypi](https://nixos-raspberrypi.cachix.org)
 
-> **Update Tip:** Before running `nix flake update`, check [status.nixos.org](https://nixos.org) or test with `nh os build -- --dry-run` (`git checkout flake.lock` to revert if needed) to verify that heavy `aarch64-linux` desktop packages like KDE Plasma or LibreOffice are already cached by Hydra.
+> **Update Tip:** Before running `nix flake update`, check [status.nixos.org](https://status.nixos.org) or test with `nh os build -- --dry-run` (`git checkout flake.lock` to revert if needed) to verify that heavy `aarch64-linux` desktop packages like KDE Plasma or LibreOffice are already cached by Hydra.
