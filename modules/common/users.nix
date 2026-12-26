@@ -71,7 +71,6 @@ in
       ];
       packages = with pkgs; [
         fzf
-        rustup
       ];
       authorizedKeys = [ ];
     };

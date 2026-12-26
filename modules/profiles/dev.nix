@@ -31,15 +31,21 @@ in
     nix-direnv.enable = true;
   };
 
+  environment.sessionVariables = {
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER = "clang";
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS = "-C link-arg=-fuse-ld=mold";
+  };
+
   environment.systemPackages = with pkgs; [
-    # Editors
+    # Editors (zed-editor managed in home-manager/editors.nix)
     neovim
     helix
-    zed-editor
     vscode
 
     # C/C++ Toolchains, Build Systems & Profilers
     gcc
+    clang
+    mold
     gdb
     clang-tools
     valgrind
@@ -84,16 +90,14 @@ in
     ruff
     basedpyright
 
-    # Shell/Nix Tooling & CLI Utilities
-    ripgrep
-    fd
+    # Shell/Nix Tooling & CLI Utilities (ripgrep, fd, nixd, nixfmt, shfmt in home-manager)
     fastfetch
     shellcheck
-    shfmt
     hyperfine
     tokei
-    nixd
-    nixfmt
+
+    # Rust
+    rustup
 
     # Erlang & Elixir
     erlang
