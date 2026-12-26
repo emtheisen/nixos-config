@@ -80,5 +80,6 @@ in
     pkgs.xeus-cpp
     rustJupyterKernel
     jupyterDesktop
+    pkgs.ihaskell
   ];
 }

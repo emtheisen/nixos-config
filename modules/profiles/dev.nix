@@ -94,5 +94,18 @@ in
     tokei
     nixd
     nixfmt
+
+    # Erlang & Elixir
+    erlang
+    rebar3
+    erlang-language-platform
+    elixir
+    elixir-ls
+
+    # Haskell
+    ghc
+    cabal-install
+    stack
+    haskell-language-server
   ];
 }
