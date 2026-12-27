@@ -63,6 +63,30 @@ let
     EOF
   '';
 
+  goJupyterKernel = pkgs.runCommand "go-jupyter-kernel" { } ''
+    mkdir -p $out/share/jupyter/kernels/gophernotes
+    cat > $out/share/jupyter/kernels/gophernotes/kernel.json << EOF
+    {
+      "argv": [
+        "${pkgs.gophernotes}/bin/gophernotes",
+        "{connection_file}"
+      ],
+      "display_name": "Go",
+      "language": "go",
+      "interrupt_mode": "message",
+      "env": {
+        "PATH": "${
+          lib.makeBinPath [
+            pkgs.go
+            pkgs.gcc
+            pkgs.pkg-config
+          ]
+        }:/run/current-system/sw/bin"
+      }
+    }
+    EOF
+  '';
+
   rustJupyterKernel = pkgs.runCommand "rust-jupyter-kernel" { } ''
     mkdir -p $out/share/jupyter/kernels/rust
     cat > $out/share/jupyter/kernels/rust/kernel.json << EOF
@@ -84,7 +108,7 @@ let
       name = "jupyterlab";
       desktopName = "JupyterLab";
       genericName = "Interactive Notebook Environment";
-      comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Haskell, Bash, and Wolfram Language";
+      comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Go, Haskell, Bash, and Wolfram Language";
       exec = "kitty --title JupyterLab -o remember_window_size=no -o initial_window_width=120c -o initial_window_height=36c jupyter-lab %f";
       icon = "jupyterlab";
       terminal = false;
@@ -165,6 +189,7 @@ in
     bashJupyterKernel
     pkgs.xeus-cpp
     haskellJupyterKernel
+    goJupyterKernel
     rustJupyterKernel
     jupyterDesktop
     pkgs.livebook

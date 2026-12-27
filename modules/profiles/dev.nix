@@ -163,5 +163,14 @@ in
     cabal-install
     stack
     haskell-language-server
+
+    # Go
+    go
+    gopls
+    delve
+    golangci-lint
+    gotools
+    gomodifytags
+    impl
   ];
 }
