@@ -110,6 +110,8 @@
             username = "etheisen";
             fullName = "Erik Theisen";
             users = [ "etheisen" ];
+            adminUsers = [ "etheisen" ];
+            devUsers = [ "etheisen" ];
             sshUsers = [ "etheisen" ];
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";

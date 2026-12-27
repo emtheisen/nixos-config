@@ -23,7 +23,8 @@ let
       openssh.authorizedKeys.keys = authorizedKeys;
     };
 
-  extraUsers = lib.remove hostSpec.username (hostSpec.users or [ ]);
+  allUsers = hostSpec.users or [ hostSpec.username ];
+  adminUsers = hostSpec.adminUsers or [ hostSpec.username ];
 in
 {
   security.polkit.enable = true;
@@ -53,36 +54,28 @@ in
 
   users.users = {
     root.hashedPasswordFile = "/persist/passwords/root";
-
-    ${hostSpec.username} = mkUser hostSpec.username {
-      inherit (hostSpec) fullName;
-      shell = pkgs.fish;
+  }
+  // lib.genAttrs allUsers (
+    name:
+    let
+      isPrimary = name == hostSpec.username;
+      isAdmin = builtins.elem name adminUsers;
+    in
+    mkUser name {
+      fullName = if isPrimary then hostSpec.fullName else name;
+      shell = if isPrimary then pkgs.fish else pkgs.bash;
       extraGroups = [
-        "wheel"
         "networkmanager"
         "video"
         "render"
-        "dialout"
-        "gpio"
-        "spi"
-        "i2c"
-        "docker"
-        "wireshark"
+      ]
+      ++ lib.optionals isAdmin [
+        "wheel"
       ];
-      packages = with pkgs; [
-        fzf
+      packages = lib.optionals isPrimary [
+        pkgs.fzf
       ];
       authorizedKeys = [ ];
-    };
-  }
-  // lib.genAttrs extraUsers (
-    name:
-    mkUser name {
-      extraGroups = [
-        "networkmanager"
-        "video"
-        "render"
-      ];
     }
   );
 }

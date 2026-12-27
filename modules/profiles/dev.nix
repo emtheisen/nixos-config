@@ -1,19 +1,31 @@
-{ pkgs, hostSpec, ... }:
+{
+  lib,
+  pkgs,
+  hostSpec,
+  ...
+}:
 
 let
-  pgUsers = hostSpec.users or [ hostSpec.username ];
+  devUsers = hostSpec.devUsers or [ hostSpec.username ];
 in
 {
   virtualisation.docker.enable = true;
 
+  users.users = lib.genAttrs devUsers (_: {
+    extraGroups = [
+      "docker"
+      "wireshark"
+    ];
+  });
+
   services.postgresql = {
     enable = true;
-    ensureDatabases = pgUsers;
+    ensureDatabases = devUsers;
     ensureUsers = map (user: {
       name = user;
       ensureDBOwnership = true;
       ensureClauses.superuser = user == hostSpec.username;
-    }) pgUsers;
+    }) devUsers;
   };
 
   programs.wireshark = {

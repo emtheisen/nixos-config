@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  hostSpec,
   ...
 }:
 
@@ -122,6 +123,15 @@
   # Create `gpio` & `spi` groups for non-root hardware access
   users.groups.gpio = { };
   users.groups.spi = { };
+
+  users.users = lib.genAttrs (hostSpec.devUsers or [ hostSpec.username ]) (_: {
+    extraGroups = [
+      "dialout"
+      "gpio"
+      "spi"
+      "i2c"
+    ];
+  });
 
   # Hide internal GPT partitions & set permissions on GPIO / SPI character devices
   services.udev.extraRules = ''
