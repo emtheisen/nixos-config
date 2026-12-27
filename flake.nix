@@ -126,6 +126,9 @@
 
         capybara-usb = mkHost {
           hostPath = ./hosts/capybara;
+          extraModules = [
+            wolfram-rpi.nixosModules.default
+          ];
           hostSpec = {
             hostName = "capybara-usb";
             isRaspberryPi = true;

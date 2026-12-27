@@ -1,7 +1,6 @@
 {
   config,
   pkgs,
-  lib,
   nixos-raspberrypi,
   hostSpec,
   ...
@@ -29,8 +28,7 @@
     ../../modules/desktop/plasma.nix
     ../../modules/profiles/dev.nix
     ../../modules/profiles/jupyter.nix
-  ]
-  ++ lib.optional (builtins.pathExists /persist/wolfram-rpi.nix) /persist/wolfram-rpi.nix;
+  ];
 
   time.timeZone = hostSpec.timeZone;
 

@@ -6,3 +6,7 @@
 # Result symlinks from running raw nix builds locally
 result
 result-*
+
+# Jupyter notebook files
+*.ipynb
+.ipynb_checkpoints
