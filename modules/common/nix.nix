@@ -21,12 +21,6 @@
         "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
       ];
     };
-
-    gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 30d";
-    };
   };
 
   environment.etc."nixos/flake.nix".text = ''
@@ -52,9 +46,13 @@
     dev.enable = true;
   };
 
-  # Enable nh pointing to your user-owned flake repo
+  # Enable nh pointing to your user-owned flake repo & handle weekly GC
   programs.nh = {
     enable = true;
+    clean = {
+      enable = true;
+      extraArgs = "--keep-since 30d --keep 5";
+    };
     flake = hostSpec.flakeDir;
   };
 
