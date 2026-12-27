@@ -35,6 +35,34 @@ let
     ''
   );
 
+  haskellJupyterKernel = pkgs.runCommand "haskell-jupyter-kernel" { } ''
+    mkdir -p $out/share/jupyter/kernels/haskell
+    cat > $out/share/jupyter/kernels/haskell/kernel.json << EOF
+    {
+      "argv": [
+        "${pkgs.ihaskell}/bin/ihaskell",
+        "kernel",
+        "{connection_file}",
+        "+RTS",
+        "-M3g",
+        "-N2",
+        "-RTS"
+      ],
+      "display_name": "Haskell",
+      "language": "haskell",
+      "interrupt_mode": "message",
+      "env": {
+        "PATH": "${
+          lib.makeBinPath [
+            pkgs.ghc
+            pkgs.ihaskell
+          ]
+        }:/run/current-system/sw/bin"
+      }
+    }
+    EOF
+  '';
+
   rustJupyterKernel = pkgs.runCommand "rust-jupyter-kernel" { } ''
     mkdir -p $out/share/jupyter/kernels/rust
     cat > $out/share/jupyter/kernels/rust/kernel.json << EOF
@@ -56,7 +84,7 @@ let
       name = "jupyterlab";
       desktopName = "JupyterLab";
       genericName = "Interactive Notebook Environment";
-      comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Bash, and Wolfram Language";
+      comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Haskell, Bash, and Wolfram Language";
       exec = "kitty --title JupyterLab -o remember_window_size=no -o initial_window_width=120c -o initial_window_height=36c jupyter-lab %f";
       icon = "jupyterlab";
       terminal = false;
@@ -68,18 +96,80 @@ let
       ];
     }
   );
+
+  livebookIcon = pkgs.runCommand "livebook-icon" { } ''
+    mkdir -p $out/share/icons/hicolor/scalable/apps
+    cat > $out/share/icons/hicolor/scalable/apps/livebook.svg << 'EOF'
+    <svg xmlns="http://w3.org" viewBox="0 0 128 128">
+      <rect width="128" height="128" rx="28" fill="#1e293b"/>
+      <path d="M40 28h36c13.255 0 24 10.745 24 24v24c0 13.255-10.745 24-24 24H40V28z" fill="#3b82f6"/>
+      <path d="M40 28h16v72H40V28z" fill="#ec4899"/>
+      <circle cx="72" cy="64" r="10" fill="#ffffff"/>
+    </svg>
+    EOF
+  '';
+
+  livebookLauncher = pkgs.writeShellScriptBin "livebook-open" ''
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.livebook
+        pkgs.erlang
+        pkgs.elixir
+        pkgs.xdg-utils
+        pkgs.gnugrep
+      ]
+    }:$PATH"
+
+    # Ensure Erlang Port Mapper Daemon (epmd) is running before starting distributed node
+    epmd -daemon || true
+
+    opened=0
+    livebook start 2>&1 | while IFS= read -r line; do
+      printf '%s\n' "$line"
+      if [ "$opened" -eq 0 ]; then
+        url="$(printf '%s\n' "$line" | grep -oE 'https?://[^ ]+' || true)"
+        if [ -n "$url" ]; then
+          opened=1
+          xdg-open "$url" >/dev/null 2>&1 &
+        fi
+      fi
+    done
+  '';
+
+  livebookDesktop = lib.hiPrio (
+    pkgs.makeDesktopItem {
+      name = "livebook";
+      desktopName = "Livebook";
+      genericName = "Elixir & Erlang Interactive Notebook";
+      comment = "Interactive code notebook IDE for Elixir, Erlang, and Python";
+      exec = "kitty --title Livebook -o remember_window_size=no -o initial_window_width=120c -o initial_window_height=36c livebook-open %f";
+      icon = "livebook";
+      terminal = false;
+      categories = [
+        "Development"
+        "Science"
+        "Education"
+      ];
+    }
+  );
+
 in
 {
   environment.sessionVariables = {
     JUPYTER_PATH = "/run/current-system/sw/share/jupyter";
+    LIVEBOOK_OPEN = "true";
   };
 
   environment.systemPackages = [
     jupyterPython
     bashJupyterKernel
     pkgs.xeus-cpp
+    haskellJupyterKernel
     rustJupyterKernel
     jupyterDesktop
-    pkgs.ihaskell
+    pkgs.livebook
+    livebookLauncher
+    livebookIcon
+    livebookDesktop
   ];
 }
