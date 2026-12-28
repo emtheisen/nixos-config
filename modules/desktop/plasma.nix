@@ -73,23 +73,26 @@ in
     };
   };
 
-  environment.systemPackages = with pkgs; [
-    kdiskmark
-    keepassxc
-    nextcloud-client
-    haruna
-    pavucontrol
-    pamixer
-    alsa-utils
-    (mpv.override { scripts = [ mpvScripts.mpris ]; })
-    mesa-demos
-    vulkan-tools
-    wl-clipboard
-    libreoffice-qt
-    gimp
-    vlc
-    audacity
-    gparted
-    popsicle
-  ];
+  environment.systemPackages =
+    (with pkgs; [
+      kdiskmark
+      keepassxc
+      nextcloud-client
+      haruna
+      pavucontrol
+      pamixer
+      alsa-utils
+      (mpv.override { scripts = [ mpvScripts.mpris ]; })
+      mesa-demos
+      vulkan-tools
+      wl-clipboard
+      gimp
+      vlc
+      audacity
+      gparted
+      popsicle
+    ])
+    ++ [
+      channelPkgs.libreoffice-qt
+    ];
 }

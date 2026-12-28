@@ -1,6 +1,16 @@
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  nixpkgs-channel,
+  ...
+}:
 
 let
+  channelPkgs = import nixpkgs-channel {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config.allowUnfree = true;
+  };
+
   jupyterPython = pkgs.python3.withPackages (
     ps: with ps; [
       jupyterlab
@@ -40,7 +50,7 @@ let
     cat > $out/share/jupyter/kernels/haskell/kernel.json << EOF
     {
       "argv": [
-        "${pkgs.ihaskell}/bin/ihaskell",
+        "${channelPkgs.ihaskell}/bin/ihaskell",
         "kernel",
         "{connection_file}",
         "+RTS",
@@ -54,8 +64,8 @@ let
       "env": {
         "PATH": "${
           lib.makeBinPath [
-            pkgs.ghc
-            pkgs.ihaskell
+            channelPkgs.ghc
+            channelPkgs.ihaskell
           ]
         }:/run/current-system/sw/bin"
       }
