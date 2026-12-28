@@ -23,6 +23,12 @@ in
   };
   services.printing.enable = true;
 
+  # Run Electron/Chromium apps natively on Wayland
+  environment.sessionVariables = {
+    NIXOS_OZONE_WL = "1";
+    ELECTRON_OZONE_PLATFORM_HINT = "auto";
+  };
+
   # Ensure KWallet auto-unlocks on SDDM login
   security.pam.services.sddm.kwallet = {
     enable = true;
