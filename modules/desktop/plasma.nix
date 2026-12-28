@@ -1,5 +1,11 @@
-{ pkgs, ... }:
+{ pkgs, nixpkgs-channel, ... }:
 
+let
+  channelPkgs = import nixpkgs-channel {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config.allowUnfree = true;
+  };
+in
 {
   i18n.defaultLocale = "en_US.UTF-8";
   console.useXkbConfig = true;
@@ -47,6 +53,14 @@
     package = pkgs.firefox-bin;
   };
 
+  programs.thunderbird = {
+    enable = true;
+    package = channelPkgs.thunderbird;
+    preferences = {
+      "mail.openpgp.allow_external_gnupg" = true;
+    };
+  };
+
   fonts = {
     packages = with pkgs.nerd-fonts; [
       jetbrains-mono
@@ -78,5 +92,4 @@
     gparted
     popsicle
   ];
-
 }

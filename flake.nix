@@ -65,6 +65,7 @@
         builder {
           specialArgs = inputs // {
             nixpkgs = hostNixpkgs;
+            nixpkgs-channel = nixpkgs;
             inherit hostSpec;
           };
           modules = [
@@ -138,6 +139,8 @@
             username = "etheisen";
             fullName = "Erik Theisen";
             users = [ "etheisen" ];
+            adminUsers = [ "etheisen" ];
+            devUsers = [ "etheisen" ];
             sshUsers = [ "etheisen" ];
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
@@ -146,25 +149,6 @@
             pageSize = 16384;
           };
         };
-
-        # Example non-Raspberry Pi 5 UEFI host (x86_64 or aarch64 PC/NUC):
-        # desktop = mkHost {
-        #   hostPath = ./hosts/desktop;
-        #   hostSpec = {
-        #     hostName = "desktop";
-        #     isRaspberryPi = false;
-        #     hasFirmwarePartition = false;
-        #     username = "etheisen";
-        #     fullName = "Erik Theisen";
-        #     users = [ "etheisen" ];
-        #     sshUsers = [ "etheisen" ];
-        #     flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
-        #     timeZone = "America/New_York";
-        #     diskDevice = "/dev/nvme0n1";
-        #     swapSize = "16G";
-        #     pageSize = 4096;
-        #   };
-        # };
       };
     };
 }
