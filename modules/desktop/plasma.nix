@@ -94,7 +94,7 @@ in
     ])
     ++ [
       channelPkgs.libreoffice-qt
-      channelPkgs.fractal
+      channelPkgs.element-desktop
       channelPkgs.iamb
     ];
 }
