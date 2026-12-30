@@ -21,7 +21,12 @@ in
     enable = true;
     wayland.enable = true;
   };
-  services.printing.enable = true;
+
+  # Network printing (CUPS + native IPP Everywhere / AirPrint)
+  services.printing = {
+    enable = true;
+    browsed.enable = false;
+  };
 
   # Run Electron/Chromium apps natively on Wayland
   environment.sessionVariables = {

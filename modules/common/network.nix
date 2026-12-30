@@ -31,6 +31,13 @@ in
     };
   };
 
+  # mDNS / DNS-SD discovery for networked printers (AirPrint / IPP Everywhere) & .local hosts
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+  };
+
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
