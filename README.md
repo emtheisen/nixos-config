@@ -27,12 +27,13 @@ The configuration separates host-specific hardware definitions from reusable sys
     │   ├── security.nix               # Firewall, hardened sysctl, tmpfiles password perms, lynis/vulnix
     │   └── users.nix                  # Immutable users, mkUser helper, sudo/polkit, hardware groups, POSIX.4 PAM limits
     ├── desktop/
-    │   └── plasma.nix                 # KDE Plasma 6, SDDM (Wayland), PipeWire, mpv, Firefox, Nerd Fonts
+    │   └── plasma.nix                 # KDE Plasma 6, SDDM (Wayland), PipeWire, Thunderbird, LibreOffice, Element, iamb
     ├── hardware/
     │   ├── btrfs-luks-disko.nix       # Declarative GPT/LUKS/LVM/Btrfs layout (4K default, 16K RPi5 override, @fresh)
     │   └── rpi5.nix                   # config.txt firmware options, 4-stage fan curve, GPIO/SPI/I2C, vcgencmd
     └── profiles/
-        └── dev.nix                    # Docker, PostgreSQL (auto-wired), Wireshark, GPG SSH agent, direnv & C/Python/Rust tools
+        ├── dev.nix                    # Docker, PostgreSQL (auto-wired), Wireshark, GPG SSH agent, direnv & C/Python/Rust/Haskell
+        └── jupyter.nix                # System-wide JupyterLab & multi-language kernels (Python, Rust, C/C++, Go, Haskell, Wolfram)
 ```
 
 ______________________________________________________________________
@@ -42,7 +43,7 @@ ______________________________________________________________________
 To maintain strict security boundaries and multi-user flexibility, user-space profiles and personal preferences are **completely decoupled** from system control:
 
 - **System Layer (`~/Projects/nixos/nixos-config`)**: Manages bare-metal kernel flags, declarative `disko` storage layouts, hardware interfaces, impermanence persistence mappings, firewall/sysctl hardening, system services, desktop environments, and global development toolchains.
-- **User Layer (`~/.config/home-manager`)**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty (Tokyo Night), Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
+- **User Layer ([emtheisen/home-manager](https://github.com/emtheisen/home-manager))**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty & Foot (Tokyo Night), Thunderbird accounts/calendars, Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
 
 ______________________________________________________________________
 
@@ -54,6 +55,7 @@ ______________________________________________________________________
 - **Impermanent Root (`@` → `@fresh`) & `btrbk` Snapshots**: A stage-1 systemd service (`rollback.service`) safely removes any nested subvolumes and resets `@` to the pristine read-only `@fresh` snapshot on every boot while `impermanence` persists essential `/etc` and `/var/lib` state in `/persist`. `services.btrbk` takes hourly read-only snapshots of `/home` and `/persist` into `/.snapshot` (`24h 7d 4w`), paired with weekly `btrfs scrub` and automount-aware `fstrim` (with a `5min` idle timeout on `/boot` and `/boot/firmware`).
 - **Raspberry Pi 5 Peripherals & Cooling**: Configures a 4-stage PWM fan curve (50°C–75°C), RTC battery charging (`rtc_bbat_vchg`), hardware watchdog (`RuntimeWatchdogSec = "60s"`), V3D/VC4 Wayland acceleration, `vcgencmd` / `rpi-eeprom-config`, and non-root `0660` device access for RP1 GPIO (`gpiochip0`), SPI (`/dev/spidev0.*`), I2C (`/dev/i2c-1`), and UART.
 - **Multi-User & Service Automation**: Uses `users.mutableUsers = false` with `yescrypt` hashes in `/persist/passwords`, a `mkUser` helper (`bash` default shell, `fish` for `myself`), auto-wired SSH `AllowUsers` (from `hostSpec.sshUsers` and declarative `authorizedKeys`), and auto-provisioned PostgreSQL databases and roles for `hostSpec.users`.
+- **Desktop, Wayland & Multi-Language JupyterLab (`plasma.nix`, `dev.nix`, `jupyter.nix`)**: Configures KDE Plasma 6 with native Wayland rendering for Electron/Chromium apps (`NIXOS_OZONE_WL = "1"`), Thunderbird, LibreOffice, Element Desktop, `iamb`, and a system-wide JupyterLab service with kernels for Python, Rust, C/C++, Go, Haskell, Bash, and Wolfram Language.
 - **Security Hardening**: Enforces locked-down SSH (`PermitRootLogin = "no"`, `X11Forwarding = false`), `umask=0077` on `/boot` and `/boot/firmware`, restricted Nix daemon access (`@wheel`, `max-jobs = 1`, `cores = 4`), hardened `sysctl` flags, and on-demand `lynis` / `vulnix` auditing.
 
 ______________________________________________________________________
@@ -93,11 +95,12 @@ ______________________________________________________________________
 
 ## 🛡️ Upstream Integrations & Binary Caches
 
-To avoid compiling the custom Raspberry Pi 5 kernel and overlays from source, `mkHost` in `flake.nix` uses `nixos-raspberrypi.inputs.nixpkgs` for Raspberry Pi hosts (`isRaspberryPi = true`) while using top-level `nixpkgs` (`nixos-26.05`) for standard UEFI hosts (`isRaspberryPi = false`), and declares `nixConfig` so `nixos-install` / `nixos-anywhere` automatically pull prebuilt binaries from Cachix:
+To avoid compiling the custom Raspberry Pi 5 kernel and overlays from source while still pulling prebuilt desktop/compiler binaries from upstream Hydra, `mkHost` in `flake.nix` uses `nixos-raspberrypi.inputs.nixpkgs` as the base `pkgs` for Raspberry Pi hosts (`isRaspberryPi = true`) and passes top-level `nixpkgs` (`nixos-26.05`) as `channelPkgs` for heavy `aarch64-linux` packages (`thunderbird`, `libreoffice-qt`, `clang`, `ghc`, `ihaskell`, `element-desktop`, `iamb`). It also declares `nixConfig` so `nixos-install` / `nixos-anywhere` automatically pull prebuilt binaries from Cachix:
 
 - **Upstream Framework**: [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi)
 - **Declarative Partitioning**: [nix-community/disko](https://github.com/nix-community/disko)
 - **Impermanence Module**: [nix-community/impermanence](https://github.com/nix-community/impermanence)
+- **Companion User Config**: [emtheisen/home-manager](https://github.com/emtheisen/home-manager)
 - **Cachix**: [nixos-raspberrypi](https://nixos-raspberrypi.cachix.org)
 
-> **Update Tip:** Before running `nix flake update`, check [status.nixos.org](https://status.nixos.org) or test with `nh os build -- --dry-run` (`git checkout flake.lock` to revert if needed) to verify that heavy `aarch64-linux` desktop packages like KDE Plasma or LibreOffice are already cached by Hydra.
+> **Update Tip:** Before running `nix flake update`, check [status.nixos.org](https://status.nixos.org) or use `os-update` (defined in `home-manager`), which updates `nixpkgs` first and dry-runs `nixos-raspberrypi` bumps to skip them automatically if `aarch64-linux` `qtwebengine` is not yet cached on Hydra.
