@@ -57,7 +57,15 @@
   };
 
   # Run dynamically linked precompiled binaries smoothly
-  programs.nix-ld.enable = true;
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      stdenv.cc.cc
+      zlib
+      openssl
+      # ...keep any existing libraries you already have here
+    ];
+  };
 
   programs.bash.completion.enable = true;
   programs.fish.enable = true;
