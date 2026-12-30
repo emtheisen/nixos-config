@@ -111,6 +111,11 @@
     options cfg80211 ieee80211_regdom="US"
   '';
 
+  # Disable buggy UAS / U1 power-state resets on Sabrent RTL9220 USB-NVMe enclosure (0bda:9220)
+  boot.kernelParams = [
+    "usb-storage.quirks=0bda:9220:u"
+  ];
+
   # Hardware watchdog recovery if the kernel deadlocks
   systemd.settings.Manager = {
     RuntimeWatchdogSec = "60s";
