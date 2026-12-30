@@ -26,7 +26,7 @@ in
       serviceConfig.Type = "oneshot";
       script = ''
         mkdir -p /mnt
-        mount -t btrfs -o subvol=/ /dev/${vgName}/root /mnt
+        mount -t btrfs -o subvolid=5 /dev/${vgName}/root /mnt
 
         # Delete any nested subvolumes systemd created inside @ (e.g. portables/machines)
         btrfs subvolume list -o /mnt/@ |
