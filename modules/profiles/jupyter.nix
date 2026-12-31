@@ -362,6 +362,30 @@ let
     trap "" INT
     trap cleanup EXIT HUP TERM
 
+    # Show native Plasma startup notification until the browser window maps
+    (
+      notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=jupyterlab --app-name="JupyterLab" --expire-time=15000 "JupyterLab" "Starting JupyterLab..." 2>/dev/null || true)"
+      if [ -n "$notif_id" ]; then
+        for _ in $(seq 1 60); do
+          console_win="$(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab Console" 2>/dev/null | head -n 1 || true)"
+          ready=0
+          for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
+            if [ "$win" != "$console_win" ]; then
+              ready=1
+              break
+            fi
+          done
+          [ "$ready" -eq 1 ] && break
+          sleep 0.25
+        done
+        ${pkgs.glib}/bin/gdbus call --session \
+          --dest org.freedesktop.Notifications \
+          --object-path /org/freedesktop/Notifications \
+          --method org.freedesktop.Notifications.CloseNotification \
+          "$notif_id" >/dev/null 2>&1 || true
+      fi
+    ) &
+
     # Minimize the Foot console window once it maps so only the browser opens on top
     (
       for _ in $(seq 1 20); do
@@ -397,8 +421,7 @@ let
           done
           exit 0
         fi
-        token="''${XDG_ACTIVATION_TOKEN:-}"
-        exec env -u XDG_ACTIVATION_TOKEN ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 env XDG_ACTIVATION_TOKEN="$token" ${jupyterLauncher}/bin/jupyter-open "$@"
+        exec ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 ${jupyterLauncher}/bin/jupyter-open "$@"
       ''} %f";
       icon = "jupyterlab";
       terminal = false;
@@ -461,6 +484,30 @@ let
     trap "" INT
     trap cleanup EXIT HUP TERM
 
+    # Show native Plasma startup notification until the browser window maps
+    (
+      notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=livebook --app-name="Livebook" --expire-time=15000 "Livebook" "Starting Livebook..." 2>/dev/null || true)"
+      if [ -n "$notif_id" ]; then
+        for _ in $(seq 1 60); do
+          console_win="$(${pkgs.kdotool}/bin/kdotool search --name "Livebook Console" 2>/dev/null | head -n 1 || true)"
+          ready=0
+          for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
+            if [ "$win" != "$console_win" ]; then
+              ready=1
+              break
+            fi
+          done
+          [ "$ready" -eq 1 ] && break
+          sleep 0.25
+        done
+        ${pkgs.glib}/bin/gdbus call --session \
+          --dest org.freedesktop.Notifications \
+          --object-path /org/freedesktop/Notifications \
+          --method org.freedesktop.Notifications.CloseNotification \
+          "$notif_id" >/dev/null 2>&1 || true
+      fi
+    ) &
+
     # Minimize the Foot console window once it maps so only the browser opens on top
     (
       for _ in $(seq 1 20); do
@@ -499,8 +546,7 @@ let
           done
           exit 0
         fi
-        token="''${XDG_ACTIVATION_TOKEN:-}"
-        exec env -u XDG_ACTIVATION_TOKEN ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 env XDG_ACTIVATION_TOKEN="$token" ${livebookLauncher}/bin/livebook-open "$@"
+        exec ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 ${livebookLauncher}/bin/livebook-open "$@"
       ''} %f";
       icon = "livebook";
       terminal = false;
