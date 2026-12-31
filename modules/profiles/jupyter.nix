@@ -397,7 +397,8 @@ let
           done
           exit 0
         fi
-        exec ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 ${jupyterLauncher}/bin/jupyter-open "$@"
+        token="''${XDG_ACTIVATION_TOKEN:-}"
+        exec env -u XDG_ACTIVATION_TOKEN ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 env XDG_ACTIVATION_TOKEN="$token" ${jupyterLauncher}/bin/jupyter-open "$@"
       ''} %f";
       icon = "jupyterlab";
       terminal = false;
@@ -498,7 +499,8 @@ let
           done
           exit 0
         fi
-        exec ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 ${livebookLauncher}/bin/livebook-open "$@"
+        token="''${XDG_ACTIVATION_TOKEN:-}"
+        exec env -u XDG_ACTIVATION_TOKEN ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 env XDG_ACTIVATION_TOKEN="$token" ${livebookLauncher}/bin/livebook-open "$@"
       ''} %f";
       icon = "livebook";
       terminal = false;
