@@ -108,7 +108,24 @@ let
       ],
       "display_name": "Rust",
       "language": "rust",
-      "interrupt_mode": "message"
+      "interrupt_mode": "message",
+      "env": {
+        "PATH": "${
+          lib.makeBinPath [
+            pkgs.rustc
+            pkgs.cargo
+            pkgs.gcc
+            pkgs.pkg-config
+            pkgs.coreutils
+          ]
+        }",
+        "CARGO_HOME": "/tmp/evcxr-cargo",
+        "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER": "${pkgs.gcc}/bin/cc",
+        "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS": "",
+        "CARGO_BUILD_RUSTFLAGS": "",
+        "CARGO_ENCODED_RUSTFLAGS": "",
+        "RUSTFLAGS": ""
+      }
     }
     EOF
   '';
