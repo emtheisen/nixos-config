@@ -340,8 +340,12 @@ let
         ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
+      for kpid in $(${pkgs.procps}/bin/pgrep -f "share/jupyter/runtime/kernel-" 2>/dev/null || true); do
+        ${pkgs.procps}/bin/pkill -KILL -P "$kpid" 2>/dev/null || true
+        kill -KILL "$kpid" 2>/dev/null || true
+      done
       for pid in $(${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" 2>/dev/null || true); do
-        ${pkgs.procps}/bin/pkill -TERM -P "$pid" 2>/dev/null || true
+        ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
         kill -TERM "$pid" 2>/dev/null || true
       done
       rm -f "$fifo"
