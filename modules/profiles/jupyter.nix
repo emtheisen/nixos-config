@@ -269,6 +269,33 @@ let
     esac
   '';
 
+  streamUrlForwarder = pkgs.writeText "stream-url-forwarder.py" ''
+    import os
+    import re
+    import subprocess
+    import sys
+
+    pattern = re.compile(sys.argv[1].encode())
+    opener = sys.argv[2]
+    fifo_path = sys.argv[3]
+
+    opened = False
+    buf = b""
+
+    with open(fifo_path, "rb", buffering=0) as fd:
+        while True:
+            chunk = os.read(fd.fileno(), 1024)
+            if not chunk:
+                break
+            os.write(1, chunk)
+            if not opened:
+                buf = (buf + chunk)[-4096:]
+                m = pattern.search(buf)
+                if m:
+                    opened = True
+                    subprocess.Popen([opener, m.group(0).decode()])
+  '';
+
   jupyterIcon = pkgs.runCommand "jupyter-icon" { } ''
     mkdir -p $out/share/icons/hicolor/scalable/apps
     cat > $out/share/icons/hicolor/scalable/apps/jupyterlab.svg << 'EOF'
@@ -295,12 +322,13 @@ let
       exit 0
     fi
 
-    server_pid=""
+    fifo="$(mktemp -u)"
+    mkfifo "$fifo"
     reader_pid=""
     watcher_pid=""
 
     cleanup() {
-      trap - EXIT HUP INT TERM
+      trap - EXIT HUP TERM
       foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null | head -n 1 || true)"
       for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
         if [ "$win" != "$foot_win" ]; then
@@ -309,35 +337,21 @@ let
       done
       [ -n "$watcher_pid" ] && kill "$watcher_pid" 2>/dev/null || true
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
-      if [ -n "$server_pid" ]; then
-        ${pkgs.procps}/bin/pkill -TERM -P "$server_pid" 2>/dev/null || true
-        kill -TERM "$server_pid" 2>/dev/null || true
-      fi
-      exec 3<&- 2>/dev/null || true
+      ${pkgs.procps}/bin/pkill -TERM -f "${jupyterPython}/bin/python.*jupyter-lab" 2>/dev/null || true
+      rm -f "$fifo"
     }
-    trap cleanup EXIT HUP INT TERM
+    trap "" INT
+    trap cleanup EXIT HUP TERM
 
-    exec 3< <(${jupyterPython}/bin/jupyter-lab --no-browser "$@" 2>&1)
-    server_pid=$!
-
-    (
-      opened=0
-      while IFS= read -r line <&3; do
-        printf '%s\n' "$line"
-        if [ "$opened" -eq 0 ]; then
-          url="$(printf '%s\n' "$line" | ${pkgs.gnugrep}/bin/grep -oE 'http://localhost:[0-9]+/lab\?token=[a-zA-Z0-9]+' | head -n 1 || true)"
-          if [ -n "$url" ]; then
-            opened=1
-            ${openNewBrowserWindow}/bin/open-new-browser-window "$url" &
-          fi
-        fi
-      done
-    ) &
+    ${jupyterPython}/bin/python3 "${streamUrlForwarder}" \
+      'http://localhost:[0-9]+/lab\?token=[a-zA-Z0-9]+' \
+      "${openNewBrowserWindow}/bin/open-new-browser-window" \
+      "$fifo" &
     reader_pid=$!
 
     (
       prev_active=""
-      while kill -0 "$server_pid" 2>/dev/null; do
+      while kill -0 "$reader_pid" 2>/dev/null; do
         active="$(${pkgs.kdotool}/bin/kdotool getactivewindow 2>/dev/null || true)"
         if [ -n "$active" ] && [ "$active" != "$prev_active" ]; then
           foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null | head -n 1 || true)"
@@ -359,7 +373,7 @@ let
     ) &
     watcher_pid=$!
 
-    wait "$server_pid"
+    ${jupyterPython}/bin/jupyter-lab --no-browser "$@" >"$fifo" 2>&1
   '';
 
   jupyterDesktop = lib.hiPrio (
@@ -426,12 +440,13 @@ let
       exit 0
     fi
 
-    server_pid=""
+    fifo="$(mktemp -u)"
+    mkfifo "$fifo"
     reader_pid=""
     watcher_pid=""
 
     cleanup() {
-      trap - EXIT HUP INT TERM
+      trap - EXIT HUP TERM
       foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null | head -n 1 || true)"
       for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
         if [ "$win" != "$foot_win" ]; then
@@ -440,38 +455,24 @@ let
       done
       [ -n "$watcher_pid" ] && kill "$watcher_pid" 2>/dev/null || true
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
-      if [ -n "$server_pid" ]; then
-        ${pkgs.procps}/bin/pkill -TERM -P "$server_pid" 2>/dev/null || true
-        kill -TERM "$server_pid" 2>/dev/null || true
-      fi
-      exec 3<&- 2>/dev/null || true
+      ${pkgs.procps}/bin/pkill -TERM -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true
+      rm -f "$fifo"
     }
-    trap cleanup EXIT HUP INT TERM
+    trap "" INT
+    trap cleanup EXIT HUP TERM
 
     # Ensure Erlang Port Mapper Daemon (epmd) is running before starting distributed node
     epmd -daemon || true
 
-    exec 3< <(${pkgs.livebook}/bin/livebook start "$@" 2>&1)
-    server_pid=$!
-
-    (
-      opened=0
-      while IFS= read -r line <&3; do
-        printf '%s\n' "$line"
-        if [ "$opened" -eq 0 ]; then
-          url="$(printf '%s\n' "$line" | ${pkgs.gnugrep}/bin/grep -oE 'https?://[^ ]+' | head -n 1 || true)"
-          if [ -n "$url" ]; then
-            opened=1
-            ${openNewBrowserWindow}/bin/open-new-browser-window "$url" &
-          fi
-        fi
-      done
-    ) &
+    ${jupyterPython}/bin/python3 "${streamUrlForwarder}" \
+      'https?://[^[:space:]]+' \
+      "${openNewBrowserWindow}/bin/open-new-browser-window" \
+      "$fifo" &
     reader_pid=$!
 
     (
       prev_active=""
-      while kill -0 "$server_pid" 2>/dev/null; do
+      while kill -0 "$reader_pid" 2>/dev/null; do
         active="$(${pkgs.kdotool}/bin/kdotool getactivewindow 2>/dev/null || true)"
         if [ -n "$active" ] && [ "$active" != "$prev_active" ]; then
           foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null | head -n 1 || true)"
@@ -493,7 +494,7 @@ let
     ) &
     watcher_pid=$!
 
-    wait "$server_pid"
+    ${pkgs.livebook}/bin/livebook start "$@" >"$fifo" 2>&1
   '';
 
   livebookDesktop = lib.hiPrio (
