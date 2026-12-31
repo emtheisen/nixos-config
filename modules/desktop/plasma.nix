@@ -73,11 +73,23 @@ in
   };
 
   fonts = {
-    packages = with pkgs.nerd-fonts; [
-      jetbrains-mono
-      fira-code
-      symbols-only
-    ];
+    packages =
+      (with pkgs; [
+        iosevka-bin
+        (iosevka-bin.override { variant = "Aile"; })
+        (iosevka-bin.override { variant = "Etoile"; })
+        (iosevka-bin.override { variant = "Slab"; })
+        (iosevka-bin.override { variant = "Curly"; })
+        (iosevka-bin.override { variant = "CurlySlab"; })
+      ])
+      ++ (with pkgs.nerd-fonts; [
+        iosevka
+        iosevka-term
+        iosevka-term-slab
+        jetbrains-mono
+        fira-code
+        symbols-only
+      ]);
 
     fontconfig.defaultFonts = {
       monospace = [ "JetBrainsMono Nerd Font" ];
