@@ -574,6 +574,8 @@ in
     goJupyterKernel
     rustJupyterKernel
     luaJupyterKernel
+    pkgs.kdotool
+    pkgs.libnotify
     openNewBrowserWindow
     jupyterIcon
     jupyterLauncher
