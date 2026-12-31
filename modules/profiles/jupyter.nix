@@ -340,7 +340,10 @@ let
         ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
-      ${pkgs.procps}/bin/pkill -TERM -f "${jupyterPython}/bin/python.*jupyter-lab" 2>/dev/null || true
+      for pid in $(${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" 2>/dev/null || true); do
+        ${pkgs.procps}/bin/pkill -TERM -P "$pid" 2>/dev/null || true
+        kill -TERM "$pid" 2>/dev/null || true
+      done
       rm -f "$fifo"
     }
     trap "" INT
@@ -434,7 +437,10 @@ let
         ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
-      ${pkgs.procps}/bin/pkill -TERM -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true
+      for pid in $(${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true); do
+        ${pkgs.procps}/bin/pkill -TERM -P "$pid" 2>/dev/null || true
+        kill -TERM "$pid" 2>/dev/null || true
+      done
       rm -f "$fifo"
     }
     trap "" INT
