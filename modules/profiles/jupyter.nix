@@ -263,13 +263,22 @@ let
     user_pref("browser.tabs.inTitlebar", 0);
   '';
 
+  webappUserChrome = pkgs.writeText "webapp-userChrome.css" ''
+    #TabsToolbar,
+    #nav-bar,
+    #PersonalToolbar {
+      visibility: collapse !important;
+    }
+  '';
+
   openNewBrowserWindow = pkgs.writeShellScriptBin "open-new-browser-window" ''
     url="$1"
     app_id="''${2:-}"
     if [ -n "$app_id" ]; then
       profile_dir="$HOME/.local/state/webapp-$app_id"
-      mkdir -p "$profile_dir"
+      mkdir -p "$profile_dir/chrome"
       install -m 0644 "${webappUserJs}" "$profile_dir/user.js"
+      install -m 0644 "${webappUserChrome}" "$profile_dir/chrome/userChrome.css"
       rm -rf "$profile_dir/sessionstore-backups" "$profile_dir/sessionstore.jsonlz4"
       exec firefox --no-remote --profile "$profile_dir" --name "$app_id" --class "$app_id" --new-window "$url" >/dev/null 2>&1 &
       exit 0
@@ -392,6 +401,7 @@ let
       ''} %f";
       icon = "jupyterlab";
       terminal = false;
+      startupNotify = true;
       mimeTypes = [ "application/x-ipynb+json" ];
       categories = [
         "Development"
@@ -442,7 +452,7 @@ let
       done
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
       for pid in $(${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true); do
-        ${pkgs.procps}/bin/pkill -TERM -P "$pid" 2>/dev/null || true
+        ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
         kill -TERM "$pid" 2>/dev/null || true
       done
       rm -f "$fifo"
@@ -492,6 +502,7 @@ let
       ''} %f";
       icon = "livebook";
       terminal = false;
+      startupNotify = true;
       categories = [
         "Development"
         "Science"
