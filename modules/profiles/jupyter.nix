@@ -286,37 +286,6 @@ let
     exec firefox --new-window "$url" >/dev/null 2>&1 &
   '';
 
-  streamUrlForwarder = pkgs.writeText "stream-url-forwarder.py" ''
-    import os
-    import re
-    import subprocess
-    import sys
-
-    pattern = re.compile(sys.argv[1].encode())
-    opener = sys.argv[2]
-    fifo_path = sys.argv[3]
-    app_id = sys.argv[4] if len(sys.argv) > 4 else ""
-
-    opened = False
-    buf = b""
-
-    with open(fifo_path, "rb", buffering=0) as fd:
-        while True:
-            chunk = os.read(fd.fileno(), 1024)
-            if not chunk:
-                break
-            os.write(1, chunk)
-            if not opened:
-                buf = (buf + chunk)[-4096:]
-                m = pattern.search(buf)
-                if m:
-                    opened = True
-                    cmd = [opener, m.group(0).decode()]
-                    if app_id:
-                        cmd.append(app_id)
-                    subprocess.Popen(cmd)
-  '';
-
   jupyterIcon = pkgs.runCommand "jupyter-icon" { } ''
     mkdir -p $out/share/icons/hicolor/scalable/apps
     cat > $out/share/icons/hicolor/scalable/apps/jupyterlab.svg << 'EOF'
@@ -339,16 +308,27 @@ let
       exit 0
     fi
 
-    fifo="$(mktemp -u)"
-    mkfifo "$fifo"
-    reader_pid=""
+    notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=jupyterlab --app-name="JupyterLab" --expire-time=15000 "JupyterLab" "Starting JupyterLab server..." 2>/dev/null || true)"
+    log_file="''${XDG_RUNTIME_DIR:-/tmp}/jupyterlab.log"
+    : > "$log_file"
+
+    close_notif() {
+      if [ -n "$notif_id" ]; then
+        ${pkgs.glib}/bin/gdbus call --session \
+          --dest org.freedesktop.Notifications \
+          --object-path /org/freedesktop/Notifications \
+          --method org.freedesktop.Notifications.CloseNotification \
+          "$notif_id" >/dev/null 2>&1 || true
+        notif_id=""
+      fi
+    }
 
     cleanup() {
       trap - EXIT HUP TERM
+      close_notif
       for win in $(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null || true); do
         ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
-      [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
       for kpid in $(${pkgs.procps}/bin/pgrep -f "share/jupyter/runtime/kernel-" 2>/dev/null || true); do
         ${pkgs.procps}/bin/pkill -KILL -P "$kpid" 2>/dev/null || true
         kill -KILL "$kpid" 2>/dev/null || true
@@ -357,55 +337,42 @@ let
         ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
         kill -TERM "$pid" 2>/dev/null || true
       done
-      rm -f "$fifo"
+      rm -f "$log_file"
     }
-    trap "" INT
     trap cleanup EXIT HUP TERM
 
-    # Show native Plasma startup notification until the browser window maps
-    (
-      notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=jupyterlab --app-name="JupyterLab" --expire-time=15000 "JupyterLab" "Starting JupyterLab..." 2>/dev/null || true)"
-      if [ -n "$notif_id" ]; then
-        for _ in $(seq 1 60); do
-          console_win="$(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab Console" 2>/dev/null | head -n 1 || true)"
-          ready=0
-          for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
-            if [ "$win" != "$console_win" ]; then
-              ready=1
-              break
-            fi
-          done
-          [ "$ready" -eq 1 ] && break
-          sleep 0.25
-        done
-        ${pkgs.glib}/bin/gdbus call --session \
-          --dest org.freedesktop.Notifications \
-          --object-path /org/freedesktop/Notifications \
-          --method org.freedesktop.Notifications.CloseNotification \
-          "$notif_id" >/dev/null 2>&1 || true
-      fi
-    ) &
+    ${jupyterPython}/bin/jupyter-lab --no-browser "$@" >"$log_file" 2>&1 &
+    server_pid=$!
 
-    # Minimize the Foot console window once it maps so only the browser opens on top
-    (
+    url=""
+    for _ in $(seq 1 80); do
+      url="$(${pkgs.gnugrep}/bin/grep -oE 'http://localhost:[0-9]+/lab\?token=[a-zA-Z0-9]+' "$log_file" 2>/dev/null | head -n 1 || true)"
+      [ -n "$url" ] && break
+      kill -0 "$server_pid" 2>/dev/null || exit 1
+      sleep 0.2
+    done
+
+    if [ -n "$url" ]; then
+      ${openNewBrowserWindow}/bin/open-new-browser-window "$url" "jupyterlab"
+      ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
       for _ in $(seq 1 20); do
         console_win="$(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab Console" 2>/dev/null | head -n 1 || true)"
         if [ -n "$console_win" ]; then
           ${pkgs.kdotool}/bin/kdotool windowminimize "$console_win" 2>/dev/null || true
           break
         fi
-        sleep 0.15
+        sleep 0.1
       done
-    ) &
+      sleep 0.8
+    fi
+    close_notif
 
-    ${jupyterPython}/bin/python3 "${streamUrlForwarder}" \
-      'http://localhost:[0-9]+/lab\?token=[a-zA-Z0-9]+' \
-      "${openNewBrowserWindow}/bin/open-new-browser-window" \
-      "$fifo" \
-      "jupyterlab" &
-    reader_pid=$!
-
-    ${jupyterPython}/bin/jupyter-lab --no-browser "$@" >"$fifo" 2>&1
+    while kill -0 "$server_pid" 2>/dev/null; do
+      sleep 1
+      if ! ${pkgs.procps}/bin/pgrep -f "webapp-jupyterlab" >/dev/null 2>&1; then
+        break
+      fi
+    done
   '';
 
   jupyterDesktop = lib.hiPrio (
@@ -414,18 +381,11 @@ let
       desktopName = "JupyterLab";
       genericName = "Interactive Notebook Environment";
       comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Go, Haskell, Lua, Bash, and Wolfram Language";
-      exec = "${pkgs.writeShellScript "jupyter-desktop-entry" ''
-        if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" >/dev/null 2>&1; then
-          for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
-            ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
-          done
-          exit 0
-        fi
-        exec ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 ${jupyterLauncher}/bin/jupyter-open "$@"
-      ''} %f";
+      exec = "${jupyterLauncher}/bin/jupyter-open %f";
       icon = "jupyterlab";
       terminal = false;
       startupNotify = true;
+      startupWMClass = "jupyterlab";
       mimeTypes = [ "application/x-ipynb+json" ];
       categories = [
         "Development"
@@ -465,72 +425,68 @@ let
       exit 0
     fi
 
-    fifo="$(mktemp -u)"
-    mkfifo "$fifo"
-    reader_pid=""
+    notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=livebook --app-name="Livebook" --expire-time=15000 "Livebook" "Starting Livebook server..." 2>/dev/null || true)"
+    log_file="''${XDG_RUNTIME_DIR:-/tmp}/livebook.log"
+    : > "$log_file"
 
-    cleanup() {
-      trap - EXIT HUP TERM
-      for win in $(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null || true); do
-        ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
-      done
-      [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
-      for pid in $(${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true); do
-        ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
-        kill -TERM "$pid" 2>/dev/null || true
-      done
-      rm -f "$fifo"
-    }
-    trap "" INT
-    trap cleanup EXIT HUP TERM
-
-    # Show native Plasma startup notification until the browser window maps
-    (
-      notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=livebook --app-name="Livebook" --expire-time=15000 "Livebook" "Starting Livebook..." 2>/dev/null || true)"
+    close_notif() {
       if [ -n "$notif_id" ]; then
-        for _ in $(seq 1 60); do
-          console_win="$(${pkgs.kdotool}/bin/kdotool search --name "Livebook Console" 2>/dev/null | head -n 1 || true)"
-          ready=0
-          for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
-            if [ "$win" != "$console_win" ]; then
-              ready=1
-              break
-            fi
-          done
-          [ "$ready" -eq 1 ] && break
-          sleep 0.25
-        done
         ${pkgs.glib}/bin/gdbus call --session \
           --dest org.freedesktop.Notifications \
           --object-path /org/freedesktop/Notifications \
           --method org.freedesktop.Notifications.CloseNotification \
           "$notif_id" >/dev/null 2>&1 || true
+        notif_id=""
       fi
-    ) &
+    }
 
-    # Minimize the Foot console window once it maps so only the browser opens on top
-    (
+    cleanup() {
+      trap - EXIT HUP TERM
+      close_notif
+      for win in $(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null || true); do
+        ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
+      done
+      for pid in $(${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true); do
+        ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
+        kill -TERM "$pid" 2>/dev/null || true
+      done
+      rm -f "$log_file"
+    }
+    trap cleanup EXIT HUP TERM
+
+    epmd -daemon || true
+    ${pkgs.livebook}/bin/livebook start "$@" >"$log_file" 2>&1 &
+    server_pid=$!
+
+    url=""
+    for _ in $(seq 1 80); do
+      url="$(${pkgs.gnugrep}/bin/grep -oE 'https?://[^[:space:]]+' "$log_file" 2>/dev/null | head -n 1 || true)"
+      [ -n "$url" ] && break
+      kill -0 "$server_pid" 2>/dev/null || exit 1
+      sleep 0.2
+    done
+
+    if [ -n "$url" ]; then
+      ${openNewBrowserWindow}/bin/open-new-browser-window "$url" "livebook"
+      ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
       for _ in $(seq 1 20); do
         console_win="$(${pkgs.kdotool}/bin/kdotool search --name "Livebook Console" 2>/dev/null | head -n 1 || true)"
         if [ -n "$console_win" ]; then
           ${pkgs.kdotool}/bin/kdotool windowminimize "$console_win" 2>/dev/null || true
           break
         fi
-        sleep 0.15
+        sleep 0.1
       done
-    ) &
+      sleep 0.8
+    fi
+    close_notif
 
-    # Ensure Erlang Port Mapper Daemon (epmd) is running before starting distributed node
-    epmd -daemon || true
-
-    ${jupyterPython}/bin/python3 "${streamUrlForwarder}" \
-      'https?://[^[:space:]]+' \
-      "${openNewBrowserWindow}/bin/open-new-browser-window" \
-      "$fifo" \
-      "livebook" &
-    reader_pid=$!
-
-    ${pkgs.livebook}/bin/livebook start "$@" >"$fifo" 2>&1
+    while kill -0 "$server_pid" 2>/dev/null; do
+      sleep 1
+      if ! ${pkgs.procps}/bin/pgrep -f "webapp-livebook" >/dev/null 2>&1; then
+        break
+      fi
+    done
   '';
 
   livebookDesktop = lib.hiPrio (
@@ -539,18 +495,11 @@ let
       desktopName = "Livebook";
       genericName = "Elixir & Erlang Interactive Notebook";
       comment = "Interactive code notebook IDE for Elixir, Erlang, and Python";
-      exec = "${pkgs.writeShellScript "livebook-desktop-entry" ''
-        if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" >/dev/null 2>&1; then
-          for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
-            ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
-          done
-          exit 0
-        fi
-        exec ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 ${livebookLauncher}/bin/livebook-open "$@"
-      ''} %f";
+      exec = "${livebookLauncher}/bin/livebook-open %f";
       icon = "livebook";
       terminal = false;
       startupNotify = true;
+      startupWMClass = "livebook";
       categories = [
         "Development"
         "Science"
