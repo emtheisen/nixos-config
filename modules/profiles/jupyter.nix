@@ -253,20 +253,25 @@ let
   );
 
   openNewBrowserWindow = pkgs.writeShellScriptBin "open-new-browser-window" ''
-    url="$1"
-    desktop="$(${pkgs.xdg-utils}/bin/xdg-settings get default-web-browser 2>/dev/null || true)"
-    case "$desktop" in
-      *firefox*|*librewolf*|*zen*)
-        firefox --new-window "$url" >/dev/null 2>&1 &
-        ;;
-      *chromium*|*chrome*|*brave*|*vivaldi*)
-        bin="$(printf '%s\n' "$desktop" | sed 's/\.desktop$//')"
-        "$bin" --new-window "$url" >/dev/null 2>&1 &
-        ;;
-      *)
-        ${pkgs.xdg-utils}/bin/xdg-open "$url" >/dev/null 2>&1 &
-        ;;
-    esac
+        url="$1"
+        app_id="''${2:-}"
+        if [ -n "$app_id" ]; then
+          profile_dir="$HOME/.local/state/webapp-$app_id"
+          mkdir -p "$profile_dir"
+          if [ ! -f "$profile_dir/user.js" ]; then
+            cat > "$profile_dir/user.js" << 'JSEOF'
+    user_pref("browser.shell.checkDefaultBrowser", false);
+    user_pref("browser.startup.homepage_override.mstone", "ignore");
+    user_pref("browser.aboutwelcome.enabled", false);
+    user_pref("trailhead.firstrun.didSeeAboutWelcome", true);
+    user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+    user_pref("browser.tabs.inTitlebar", 0);
+    JSEOF
+          fi
+          exec firefox --no-remote --profile "$profile_dir" --name "$app_id" --class "$app_id" --new-window "$url" >/dev/null 2>&1 &
+          exit 0
+        fi
+        exec firefox --new-window "$url" >/dev/null 2>&1 &
   '';
 
   streamUrlForwarder = pkgs.writeText "stream-url-forwarder.py" ''
@@ -278,6 +283,7 @@ let
     pattern = re.compile(sys.argv[1].encode())
     opener = sys.argv[2]
     fifo_path = sys.argv[3]
+    app_id = sys.argv[4] if len(sys.argv) > 4 else ""
 
     opened = False
     buf = b""
@@ -293,7 +299,10 @@ let
                 m = pattern.search(buf)
                 if m:
                     opened = True
-                    subprocess.Popen([opener, m.group(0).decode()])
+                    cmd = [opener, m.group(0).decode()]
+                    if app_id:
+                        cmd.append(app_id)
+                    subprocess.Popen(cmd)
   '';
 
   jupyterIcon = pkgs.runCommand "jupyter-icon" { } ''
@@ -312,12 +321,8 @@ let
 
   jupyterLauncher = pkgs.writeShellScriptBin "jupyter-open" ''
     if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" >/dev/null 2>&1; then
-      foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null | head -n 1 || true)"
-      [ -n "$foot_win" ] && ${pkgs.kdotool}/bin/kdotool windowactivate "$foot_win" 2>/dev/null || true
       for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
-        if [ "$win" != "$foot_win" ]; then
-          ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
-        fi
+        ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
       done
       exit 0
     fi
@@ -325,17 +330,12 @@ let
     fifo="$(mktemp -u)"
     mkfifo "$fifo"
     reader_pid=""
-    watcher_pid=""
 
     cleanup() {
       trap - EXIT HUP TERM
-      foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null | head -n 1 || true)"
-      for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
-        if [ "$win" != "$foot_win" ]; then
-          ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
-        fi
+      for win in $(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null || true); do
+        ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
-      [ -n "$watcher_pid" ] && kill "$watcher_pid" 2>/dev/null || true
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
       ${pkgs.procps}/bin/pkill -TERM -f "${jupyterPython}/bin/python.*jupyter-lab" 2>/dev/null || true
       rm -f "$fifo"
@@ -343,35 +343,24 @@ let
     trap "" INT
     trap cleanup EXIT HUP TERM
 
+    # Minimize the Foot console window once it maps so only the browser opens on top
+    (
+      for _ in $(seq 1 20); do
+        console_win="$(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab Console" 2>/dev/null | head -n 1 || true)"
+        if [ -n "$console_win" ]; then
+          ${pkgs.kdotool}/bin/kdotool windowminimize "$console_win" 2>/dev/null || true
+          break
+        fi
+        sleep 0.15
+      done
+    ) &
+
     ${jupyterPython}/bin/python3 "${streamUrlForwarder}" \
       'http://localhost:[0-9]+/lab\?token=[a-zA-Z0-9]+' \
       "${openNewBrowserWindow}/bin/open-new-browser-window" \
-      "$fifo" &
+      "$fifo" \
+      "jupyterlab" &
     reader_pid=$!
-
-    (
-      prev_active=""
-      while kill -0 "$reader_pid" 2>/dev/null; do
-        active="$(${pkgs.kdotool}/bin/kdotool getactivewindow 2>/dev/null || true)"
-        if [ -n "$active" ] && [ "$active" != "$prev_active" ]; then
-          foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null | head -n 1 || true)"
-          browser_win=""
-          for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
-            if [ "$win" != "$foot_win" ]; then
-              browser_win="$win"
-            fi
-          done
-          if [ -n "$foot_win" ] && [ "$active" = "$foot_win" ] && [ -n "$browser_win" ] && [ "$prev_active" != "$browser_win" ]; then
-            ${pkgs.kdotool}/bin/kdotool windowactivate "$browser_win" 2>/dev/null || true
-            prev_active="$browser_win"
-          else
-            prev_active="$active"
-          fi
-        fi
-        sleep 0.35
-      done
-    ) &
-    watcher_pid=$!
 
     ${jupyterPython}/bin/jupyter-lab --no-browser "$@" >"$fifo" 2>&1
   '';
@@ -384,12 +373,8 @@ let
       comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Go, Haskell, Lua, Bash, and Wolfram Language";
       exec = "${pkgs.writeShellScript "jupyter-desktop-entry" ''
         if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" >/dev/null 2>&1; then
-          foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "jupyterlab" 2>/dev/null | head -n 1 || true)"
-          [ -n "$foot_win" ] && ${pkgs.kdotool}/bin/kdotool windowactivate "$foot_win" 2>/dev/null || true
           for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
-            if [ "$win" != "$foot_win" ]; then
-              ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
-            fi
+            ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
           done
           exit 0
         fi
@@ -430,12 +415,8 @@ let
     }:$PATH"
 
     if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" >/dev/null 2>&1; then
-      foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null | head -n 1 || true)"
-      [ -n "$foot_win" ] && ${pkgs.kdotool}/bin/kdotool windowactivate "$foot_win" 2>/dev/null || true
       for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
-        if [ "$win" != "$foot_win" ]; then
-          ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
-        fi
+        ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
       done
       exit 0
     fi
@@ -443,17 +424,12 @@ let
     fifo="$(mktemp -u)"
     mkfifo "$fifo"
     reader_pid=""
-    watcher_pid=""
 
     cleanup() {
       trap - EXIT HUP TERM
-      foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null | head -n 1 || true)"
-      for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
-        if [ "$win" != "$foot_win" ]; then
-          ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
-        fi
+      for win in $(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null || true); do
+        ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
-      [ -n "$watcher_pid" ] && kill "$watcher_pid" 2>/dev/null || true
       [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
       ${pkgs.procps}/bin/pkill -TERM -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true
       rm -f "$fifo"
@@ -461,38 +437,27 @@ let
     trap "" INT
     trap cleanup EXIT HUP TERM
 
+    # Minimize the Foot console window once it maps so only the browser opens on top
+    (
+      for _ in $(seq 1 20); do
+        console_win="$(${pkgs.kdotool}/bin/kdotool search --name "Livebook Console" 2>/dev/null | head -n 1 || true)"
+        if [ -n "$console_win" ]; then
+          ${pkgs.kdotool}/bin/kdotool windowminimize "$console_win" 2>/dev/null || true
+          break
+        fi
+        sleep 0.15
+      done
+    ) &
+
     # Ensure Erlang Port Mapper Daemon (epmd) is running before starting distributed node
     epmd -daemon || true
 
     ${jupyterPython}/bin/python3 "${streamUrlForwarder}" \
       'https?://[^[:space:]]+' \
       "${openNewBrowserWindow}/bin/open-new-browser-window" \
-      "$fifo" &
+      "$fifo" \
+      "livebook" &
     reader_pid=$!
-
-    (
-      prev_active=""
-      while kill -0 "$reader_pid" 2>/dev/null; do
-        active="$(${pkgs.kdotool}/bin/kdotool getactivewindow 2>/dev/null || true)"
-        if [ -n "$active" ] && [ "$active" != "$prev_active" ]; then
-          foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null | head -n 1 || true)"
-          browser_win=""
-          for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
-            if [ "$win" != "$foot_win" ]; then
-              browser_win="$win"
-            fi
-          done
-          if [ -n "$foot_win" ] && [ "$active" = "$foot_win" ] && [ -n "$browser_win" ] && [ "$prev_active" != "$browser_win" ]; then
-            ${pkgs.kdotool}/bin/kdotool windowactivate "$browser_win" 2>/dev/null || true
-            prev_active="$browser_win"
-          else
-            prev_active="$active"
-          fi
-        fi
-        sleep 0.35
-      done
-    ) &
-    watcher_pid=$!
 
     ${pkgs.livebook}/bin/livebook start "$@" >"$fifo" 2>&1
   '';
@@ -505,12 +470,8 @@ let
       comment = "Interactive code notebook IDE for Elixir, Erlang, and Python";
       exec = "${pkgs.writeShellScript "livebook-desktop-entry" ''
         if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" >/dev/null 2>&1; then
-          foot_win="$(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null | head -n 1 || true)"
-          [ -n "$foot_win" ] && ${pkgs.kdotool}/bin/kdotool windowactivate "$foot_win" 2>/dev/null || true
           for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
-            if [ "$win" != "$foot_win" ]; then
-              ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
-            fi
+            ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
           done
           exit 0
         fi
