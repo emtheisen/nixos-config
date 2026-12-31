@@ -132,34 +132,47 @@ let
     EOF
   '';
 
-  luaJupyterKernel = pkgs.runCommand "lua-jupyter-kernel" { } ''
-        mkdir -p $out/share/jupyter/kernels/lua
-        cat > $out/share/jupyter/kernels/lua/kernel.py << 'PYEOF'
+  luaKernelScript = pkgs.writeText "lua-kernel.py" ''
     import io
     from ipykernel.kernelbase import Kernel
     from lupa import LuaRuntime, LuaError
-
 
     class LuaJupyterKernel(Kernel):
         implementation = "lua_kernel"
         implementation_version = "1.0"
         language = "lua"
-        language_version = "LuaJIT"
+        language_version = "5.5"
         language_info = {
             "name": "lua",
             "mimetype": "text/x-lua",
             "file_extension": ".lua",
         }
-        banner = "Lua (LuaJIT) Jupyter Kernel"
+        banner = "Lua 5.5 Jupyter Kernel"
 
         def __init__(self, **kwargs):
             super().__init__(**kwargs)
             self._out = io.StringIO()
             self.lua = LuaRuntime(unpack_returned_tuples=True)
             self.lua.globals().print = self._lua_print
+            self.lua.globals().display_html = self._lua_display_html
+            self.lua.globals().display_svg = self._lua_display_svg
 
         def _lua_print(self, *args):
             self._out.write("\t".join(str(a) for a in args) + "\n")
+
+        def _lua_display_html(self, html):
+            self.send_response(
+                self.iopub_socket,
+                "display_data",
+                {"data": {"text/html": str(html)}, "metadata": {}},
+            )
+
+        def _lua_display_svg(self, svg):
+            self.send_response(
+                self.iopub_socket,
+                "display_data",
+                {"data": {"image/svg+xml": str(svg)}, "metadata": {}},
+            )
 
         def do_execute(
             self, code, silent, store_history=True, user_expressions=None, allow_stdin=False
@@ -219,27 +232,25 @@ let
                     "traceback": [str(exc)],
                 }
 
-
     if __name__ == "__main__":
         from ipykernel.kernelapp import IPKernelApp
 
         IPKernelApp.launch_instance(kernel_class=LuaJupyterKernel)
-    PYEOF
-
-        cat > $out/share/jupyter/kernels/lua/kernel.json << EOF
-        {
-          "argv": [
-            "${jupyterPython}/bin/python3",
-            "$out/share/jupyter/kernels/lua/kernel.py",
-            "-f",
-            "{connection_file}"
-          ],
-          "display_name": "Lua",
-          "language": "lua",
-          "interrupt_mode": "signal"
-        }
-        EOF
   '';
+
+  luaJupyterKernel = pkgs.writeTextDir "share/jupyter/kernels/lua/kernel.json" (
+    builtins.toJSON {
+      argv = [
+        "${jupyterPython}/bin/python3"
+        "${luaKernelScript}"
+        "-f"
+        "{connection_file}"
+      ];
+      display_name = "Lua";
+      language = "lua";
+      interrupt_mode = "signal";
+    }
+  );
 
   jupyterDesktop = lib.hiPrio (
     pkgs.makeDesktopItem {
@@ -262,7 +273,7 @@ let
   livebookIcon = pkgs.runCommand "livebook-icon" { } ''
     mkdir -p $out/share/icons/hicolor/scalable/apps
     cat > $out/share/icons/hicolor/scalable/apps/livebook.svg << 'EOF'
-    <svg xmlns="http://w3.org" viewBox="0 0 128 128">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
       <rect width="128" height="128" rx="28" fill="#1e293b"/>
       <path d="M40 28h36c13.255 0 24 10.745 24 24v24c0 13.255-10.745 24-24 24H40V28z" fill="#3b82f6"/>
       <path d="M40 28h16v72H40V28z" fill="#ec4899"/>
