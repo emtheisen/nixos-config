@@ -408,6 +408,9 @@ let
         "Science"
         "Education"
       ];
+      extraConfig = {
+        SingleMainWindow = "true";
+      };
     }
   );
 
@@ -537,6 +540,9 @@ let
         "Science"
         "Education"
       ];
+      extraConfig = {
+        SingleMainWindow = "true";
+      };
     }
   );
 
