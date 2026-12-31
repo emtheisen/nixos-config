@@ -252,26 +252,29 @@ let
     }
   );
 
-  openNewBrowserWindow = pkgs.writeShellScriptBin "open-new-browser-window" ''
-        url="$1"
-        app_id="''${2:-}"
-        if [ -n "$app_id" ]; then
-          profile_dir="$HOME/.local/state/webapp-$app_id"
-          mkdir -p "$profile_dir"
-          if [ ! -f "$profile_dir/user.js" ]; then
-            cat > "$profile_dir/user.js" << 'JSEOF'
+  webappUserJs = pkgs.writeText "webapp-user.js" ''
     user_pref("browser.shell.checkDefaultBrowser", false);
     user_pref("browser.startup.homepage_override.mstone", "ignore");
+    user_pref("browser.startup.page", 0);
+    user_pref("browser.sessionstore.resume_from_crash", false);
     user_pref("browser.aboutwelcome.enabled", false);
     user_pref("trailhead.firstrun.didSeeAboutWelcome", true);
     user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
     user_pref("browser.tabs.inTitlebar", 0);
-    JSEOF
-          fi
-          exec firefox --no-remote --profile "$profile_dir" --name "$app_id" --class "$app_id" --new-window "$url" >/dev/null 2>&1 &
-          exit 0
-        fi
-        exec firefox --new-window "$url" >/dev/null 2>&1 &
+  '';
+
+  openNewBrowserWindow = pkgs.writeShellScriptBin "open-new-browser-window" ''
+    url="$1"
+    app_id="''${2:-}"
+    if [ -n "$app_id" ]; then
+      profile_dir="$HOME/.local/state/webapp-$app_id"
+      mkdir -p "$profile_dir"
+      install -m 0644 "${webappUserJs}" "$profile_dir/user.js"
+      rm -rf "$profile_dir/sessionstore-backups" "$profile_dir/sessionstore.jsonlz4"
+      exec firefox --no-remote --profile "$profile_dir" --name "$app_id" --class "$app_id" --new-window "$url" >/dev/null 2>&1 &
+      exit 0
+    fi
+    exec firefox --new-window "$url" >/dev/null 2>&1 &
   '';
 
   streamUrlForwarder = pkgs.writeText "stream-url-forwarder.py" ''
