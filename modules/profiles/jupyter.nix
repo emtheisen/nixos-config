@@ -355,6 +355,7 @@ let
     if [ -n "$url" ]; then
       ${openNewBrowserWindow}/bin/open-new-browser-window "$url" "jupyterlab"
       ${pkgs.foot}/bin/foot --app-id=jupyterlab --title="JupyterLab Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
+      console_win=""
       for _ in $(seq 1 20); do
         console_win="$(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab Console" 2>/dev/null | head -n 1 || true)"
         if [ -n "$console_win" ]; then
@@ -363,7 +364,18 @@ let
         fi
         sleep 0.1
       done
-      sleep 0.8
+      # Keep the Plasma spinner/toast active until the Firefox window actually maps
+      for _ in $(seq 1 40); do
+        browser_ready=0
+        for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
+          if [ "$win" != "$console_win" ]; then
+            browser_ready=1
+            break
+          fi
+        done
+        [ "$browser_ready" -eq 1 ] && break
+        sleep 0.25
+      done
     fi
     close_notif
 
@@ -469,6 +481,7 @@ let
     if [ -n "$url" ]; then
       ${openNewBrowserWindow}/bin/open-new-browser-window "$url" "livebook"
       ${pkgs.foot}/bin/foot --app-id=livebook --title="Livebook Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
+      console_win=""
       for _ in $(seq 1 20); do
         console_win="$(${pkgs.kdotool}/bin/kdotool search --name "Livebook Console" 2>/dev/null | head -n 1 || true)"
         if [ -n "$console_win" ]; then
@@ -477,7 +490,18 @@ let
         fi
         sleep 0.1
       done
-      sleep 0.8
+      # Keep the Plasma spinner/toast active until the Firefox window actually maps
+      for _ in $(seq 1 40); do
+        browser_ready=0
+        for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
+          if [ "$win" != "$console_win" ]; then
+            browser_ready=1
+            break
+          fi
+        done
+        [ "$browser_ready" -eq 1 ] && break
+        sleep 0.25
+      done
     fi
     close_notif
 
