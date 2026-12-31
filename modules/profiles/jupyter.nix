@@ -301,7 +301,7 @@ let
   '';
 
   jupyterLauncher = pkgs.writeShellScriptBin "jupyter-open" ''
-    if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" >/dev/null 2>&1; then
+    if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "\.jupyter-lab-wrapped" >/dev/null 2>&1; then
       for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
         ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
       done
@@ -311,6 +311,7 @@ let
     notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=jupyterlab --app-name="JupyterLab" --expire-time=15000 "JupyterLab" "Starting JupyterLab server..." 2>/dev/null || true)"
     log_file="''${XDG_RUNTIME_DIR:-/tmp}/jupyterlab.log"
     : > "$log_file"
+    server_pid=""
 
     close_notif() {
       if [ -n "$notif_id" ]; then
@@ -333,7 +334,11 @@ let
         ${pkgs.procps}/bin/pkill -KILL -P "$kpid" 2>/dev/null || true
         kill -KILL "$kpid" 2>/dev/null || true
       done
-      for pid in $(${pkgs.procps}/bin/pgrep -f "${jupyterPython}/bin/python.*jupyter-lab" 2>/dev/null || true); do
+      if [ -n "$server_pid" ]; then
+        ${pkgs.procps}/bin/pkill -KILL -P "$server_pid" 2>/dev/null || true
+        kill -TERM "$server_pid" 2>/dev/null || true
+      fi
+      for pid in $(${pkgs.procps}/bin/pgrep -f "\.jupyter-lab-wrapped" 2>/dev/null || true); do
         ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
         kill -TERM "$pid" 2>/dev/null || true
       done
@@ -364,7 +369,6 @@ let
         fi
         sleep 0.1
       done
-      # Keep the Plasma spinner/toast active until the Firefox window actually maps
       for _ in $(seq 1 40); do
         browser_ready=0
         for win in $(${pkgs.kdotool}/bin/kdotool search --name "JupyterLab" 2>/dev/null || true); do
@@ -430,7 +434,7 @@ let
       ]
     }:$PATH"
 
-    if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" >/dev/null 2>&1; then
+    if [ "$#" -eq 0 ] && ${pkgs.procps}/bin/pgrep -f "\.livebook-wrapped|beam\.smp.*livebook" >/dev/null 2>&1; then
       for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
         ${pkgs.kdotool}/bin/kdotool windowactivate "$win" 2>/dev/null || true
       done
@@ -440,6 +444,7 @@ let
     notif_id="$(${pkgs.libnotify}/bin/notify-send --print-id --icon=livebook --app-name="Livebook" --expire-time=15000 "Livebook" "Starting Livebook server..." 2>/dev/null || true)"
     log_file="''${XDG_RUNTIME_DIR:-/tmp}/livebook.log"
     : > "$log_file"
+    server_pid=""
 
     close_notif() {
       if [ -n "$notif_id" ]; then
@@ -458,7 +463,11 @@ let
       for win in $(${pkgs.kdotool}/bin/kdotool search --class "livebook" 2>/dev/null || true); do
         ${pkgs.kdotool}/bin/kdotool windowclose "$win" 2>/dev/null || true
       done
-      for pid in $(${pkgs.procps}/bin/pgrep -f "${pkgs.livebook}/bin/.*livebook" 2>/dev/null || true); do
+      if [ -n "$server_pid" ]; then
+        ${pkgs.procps}/bin/pkill -KILL -P "$server_pid" 2>/dev/null || true
+        kill -TERM "$server_pid" 2>/dev/null || true
+      fi
+      for pid in $(${pkgs.procps}/bin/pgrep -f "\.livebook-wrapped|beam\.smp.*livebook" 2>/dev/null || true); do
         ${pkgs.procps}/bin/pkill -KILL -P "$pid" 2>/dev/null || true
         kill -TERM "$pid" 2>/dev/null || true
       done
@@ -490,7 +499,6 @@ let
         fi
         sleep 0.1
       done
-      # Keep the Plasma spinner/toast active until the Firefox window actually maps
       for _ in $(seq 1 40); do
         browser_ready=0
         for win in $(${pkgs.kdotool}/bin/kdotool search --name "Livebook" 2>/dev/null || true); do
