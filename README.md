@@ -2,7 +2,7 @@
 
 This repository contains the modular, pure-Flake NixOS system configuration for **Capybara**, a Raspberry Pi 5 (`aarch64-linux`) desktop and embedded Linux development workstation, structured for turnkey deployment across both Raspberry Pi boards and standard UEFI systems. It builds on [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) and [nix-community/disko](https://github.com/nix-community/disko) for native Raspberry Pi 5 hardware support, a 16K page-size kernel, declarative LUKS-on-LVM-on-Btrfs storage provisioning, an impermanent root filesystem (`@` → `@fresh`), automated `btrbk` snapshots, and non-root access to GPIO, SPI, I2C, and UART peripherals.
 
-______________________________________________________________________
+---
 
 ## 🏗️ Architecture & Directory Layout
 
@@ -14,57 +14,58 @@ The configuration separates host-specific hardware definitions from reusable sys
 ├── flake.nix                          # Unified flake entrypoint (mkHost, hostSpec, disko, nixConfig & devShell)
 ├── treefmt.nix                        # Ordered repo-wide formatting & linting (deadnix -> statix -> nixfmt, shfmt, mdformat)
 ├── scripts/
-│   └── deploy.sh                      # Turnkey nixos-anywhere bootstrapper (reads hostSpec.username & flakeDir)
+│   ├── deploy.sh                      # Turnkey nixos-anywhere bootstrapper (reads hostSpec.username & flakeDir)
+│   └── update-usb.sh                  # One-command offline updater for portable USB recovery/deployment drive
 ├── hosts/
 │   └── capybara/
 │       ├── default.nix                # Host config (timezone, registry, ZRAM, btrbk, fstrim, kernel tags)
 │       └── hardware-configuration.nix # Initrd kernel modules & hostPlatform
 └── modules/
     ├── common/
-    │   ├── impermanence.nix           # Stage-1 systemd rollback (@ -> @fresh) & /persist bindings
+    │   ├── impermanence.nix           # Stage-1 systemd rollback (`subvolid=5`, @ -> @fresh) & /persist bindings
     │   ├── network.nix                # NetworkManager (iwd), Bluetooth, auto-wired OpenSSH AllowUsers, nmap/mtr
-    │   ├── nix.nix                    # Flakes, Cachix, nix-ld, nh, /etc/nixos stub, Fish/Bash, docs, lsinitrd
+    │   ├── nix.nix                    # Flakes, Cachix, nix-ld (openssl), nh, /etc/nixos stub, Fish/Bash, docs, lsinitrd
     │   ├── security.nix               # Firewall, hardened sysctl, tmpfiles password perms, lynis/vulnix
     │   └── users.nix                  # Immutable users, mkUser helper, sudo/polkit, hardware groups, POSIX.4 PAM limits
     ├── desktop/
-    │   └── plasma.nix                 # KDE Plasma 6, SDDM (Wayland), PipeWire, Thunderbird, LibreOffice, Element, iamb
+    │   └── plasma.nix                 # KDE Plasma 6, SDDM (Wayland), PipeWire, CUPS/Avahi IPP printing, Thunderbird, LibreOffice, Element, iamb
     ├── hardware/
     │   ├── btrfs-luks-disko.nix       # Declarative GPT/LUKS/LVM/Btrfs layout (4K default, 16K RPi5 override, @fresh)
-    │   └── rpi5.nix                   # config.txt firmware options, 4-stage fan curve, GPIO/SPI/I2C, vcgencmd
+    │   └── rpi5.nix                   # config.txt firmware options, 4-stage fan curve, USB-NVMe quirks, GPIO/SPI/I2C, vcgencmd
     └── profiles/
         ├── dev.nix                    # Docker, PostgreSQL (auto-wired), Wireshark, GPG SSH agent, direnv & C/Python/Rust/Haskell
         └── jupyter.nix                # System-wide JupyterLab & multi-language kernels (Python, Rust, C/C++, Go, Haskell, Wolfram)
 ```
 
-______________________________________________________________________
+---
 
 ## 🎨 System vs. User Separation
 
 To maintain strict security boundaries and multi-user flexibility, user-space profiles and personal preferences are **completely decoupled** from system control:
 
 - **System Layer (`~/Projects/nixos/nixos-config`)**: Manages bare-metal kernel flags, declarative `disko` storage layouts, hardware interfaces, impermanence persistence mappings, firewall/sysctl hardening, system services, desktop environments, and global development toolchains.
-- **User Layer ([emtheisen/home-manager](https://github.com/emtheisen/home-manager))**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty & Foot (Tokyo Night), Thunderbird accounts/calendars, Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
+- **User Layer ([emtheisen/home-manager](https://github.com/emtheisen/home-manager))**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty & Foot (Tokyo Night), Thunderbird accounts/calendars, VS Code (`vscode.fhs` on NixOS), Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
 
-______________________________________________________________________
+---
 
 ## ⚙️ Hardware, Storage & Impermanence
 
 - **16K Page-Size Kernel & Tiered Swap**: Runs the Raspberry Pi 5 16K page-size kernel paired with high-priority `zstd` ZRAM (`priority = 100`, `vm.swappiness = 180`), backed directly by a `disko`-managed LVM swap logical volume (`/dev/vg/swap`, `16G`, `priority = 10`, `--pagesize 16384`) without Btrfs CoW overhead.
 - **Declarative 4K / 16K `disko` Storage (`btrfs-luks-disko.nix`)**: Partitions GPT storage (`FIRMWARE` `1G` `hidden, msftdata` when `hasFirmwarePartition = true`, `ESP` `1G` `boot, legacy_boot, esp`, and `system` `8E00` LUKS with `bypassWorkqueues = true`), formatting Btrfs (`compress=zstd:1`, `discard=async`, `commit=60`, `noatime`) with a configurable `pageSize` (`4096` default, `16384` for Raspberry Pi 5) across `@`, `@fresh`, `@home`, `@nix`, `@persist` (`neededForBoot = true`), `@log` (`neededForBoot = true`), and `@snapshot`.
-- **Host-Scoped Storage Isolation (`capybara` & `capybara-usb`)**: Defaults LUKS mapper names (`luks_<host>`), LVM volume groups (`vg_<host>`), and GPT `PARTLABEL`s (`FIRMWARE-<host>`, `ESP-<host>`, `disk-main-system-<host>`) per host so a portable USB SSD recovery target (`capybara-usb`) can be plugged in and booted alongside `capybara`'s NVMe drive with zero udev or LVM collisions.
-- **Impermanent Root (`@` → `@fresh`) & `btrbk` Snapshots**: A stage-1 systemd service (`rollback.service`) safely removes any nested subvolumes and resets `@` to the pristine read-only `@fresh` snapshot on every boot while `impermanence` persists essential `/etc` and `/var/lib` state in `/persist`. `services.btrbk` takes hourly read-only snapshots of `/home` and `/persist` into `/.snapshot` (`24h 7d 4w`), paired with weekly `btrfs scrub` and automount-aware `fstrim` (with a `5min` idle timeout on `/boot` and `/boot/firmware`).
-- **Raspberry Pi 5 Peripherals & Cooling**: Configures a 4-stage PWM fan curve (50°C–75°C), RTC battery charging (`rtc_bbat_vchg`), hardware watchdog (`RuntimeWatchdogSec = "60s"`), V3D/VC4 Wayland acceleration, `vcgencmd` / `rpi-eeprom-config`, and non-root `0660` device access for RP1 GPIO (`gpiochip0`), SPI (`/dev/spidev0.*`), I2C (`/dev/i2c-1`), and UART.
+- **Host-Scoped Storage Isolation (`capybara` & `capybara-usb`)**: Defaults LUKS mapper names (`luks_<host>`), LVM volume groups (`vg_<host>`), and GPT `PARTLABEL`s (`FIRMWARE-<host>`, `ESP-<host>`, `disk-main-system-<host>`) per host so a portable USB SSD recovery and deployment target (`capybara-usb`) can be plugged in and booted alongside `capybara`'s NVMe drive with zero udev or LVM collisions.
+- **Impermanent Root (`@` → `@fresh`) & `btrbk` Snapshots**: A stage-1 systemd service (`rollback.service`) explicitly mounts the top-level Btrfs tree (`subvolid=5`), removes any nested subvolumes, and resets `@` to the pristine empty read-only `@fresh` snapshot on every boot while `impermanence` persists essential `/etc` and `/var/lib` state (including `/var/lib/cups` printer queues) in `/persist`. `services.btrbk` takes hourly read-only snapshots of `/home` and `/persist` into `/.snapshot` (`24h 7d 4w`), paired with weekly `btrfs scrub` and automount-aware `fstrim` (with a `5min` idle timeout on `/boot` and `/boot/firmware`).
+- **Raspberry Pi 5 Peripherals, USB-NVMe Quirks & Cooling**: Configures a 4-stage PWM fan curve (50°C–75°C), RTC battery charging (`rtc_bbat_vchg`), `usb-storage.quirks=0bda:9220:u` (preventing USB 3.0 U1/UAS link resets on Sabrent RTL9210/9220 USB-NVMe enclosures), hardware watchdog (`RuntimeWatchdogSec = "60s"`), V3D/VC4 Wayland acceleration, `vcgencmd` / `rpi-eeprom-config`, and non-root `0660` device access for RP1 GPIO (`gpiochip0`), SPI (`/dev/spidev0.*`), I2C (`/dev/i2c-1`), and UART.
 - **Multi-User & Service Automation**: Uses `users.mutableUsers = false` with `yescrypt` hashes in `/persist/passwords`, a `mkUser` helper (`bash` default shell, `fish` for `myself`), auto-wired SSH `AllowUsers` (from `hostSpec.sshUsers` and declarative `authorizedKeys`), and auto-provisioned PostgreSQL databases and roles for `hostSpec.users`.
-- **Desktop, Wayland & Multi-Language JupyterLab (`plasma.nix`, `dev.nix`, `jupyter.nix`)**: Configures KDE Plasma 6 with native Wayland rendering for Electron/Chromium apps (`NIXOS_OZONE_WL = "1"`), Thunderbird, LibreOffice, Element Desktop, `iamb`, and a system-wide JupyterLab service with kernels for Python, Rust, C/C++, Go, Haskell, Bash, and Wolfram Language.
+- **Desktop, Printing, Wayland & Multi-Language JupyterLab (`plasma.nix`, `dev.nix`, `jupyter.nix`)**: Configures KDE Plasma 6 with native Wayland rendering for Electron/Chromium apps (`NIXOS_OZONE_WL = "1"`), CUPS native IPP Everywhere printing (`browsed.enable = false`) + Avahi mDNS discovery (`nssmdns4 = true`), Thunderbird, LibreOffice, Element Desktop, `iamb`, `programs.nix-ld` (`openssl`), and a system-wide JupyterLab service with kernels for Python, Rust, C/C++, Go, Haskell, Bash, Elixir, Erlang,and Wolfram Language.
 - **Security Hardening**: Enforces locked-down SSH (`PermitRootLogin = "no"`, `X11Forwarding = false`), `umask=0077` on `/boot` and `/boot/firmware`, restricted Nix daemon access (`@wheel`, `max-jobs = 1`, `cores = 4`), hardened `sysctl` flags, and on-demand `lynis` / `vulnix` auditing.
 
-______________________________________________________________________
+---
 
 ## 🚀 Rebuilding & Deploying
 
 ### Routine Updates (`nh os switch` / `nh os boot`)
 
-Because Nix Flakes only evaluate files tracked by Git, format with `nix fmt` and stage newly created files (`git add`) before building. This repository uses `nh` (`programs.nh.flake = "/home/etheisen/Projects/nixos/nixos-config"`) for streamlined builds and switches:
+Because Nix Flakes only evaluate files tracked by Git, format with `nix fmt` and stage newly created files (`git add`) before building. This repository uses `nh` (`programs.nh.flake = "~/Projects/nixos/nixos-config"`) for streamlined builds and switches:
 
 ```fish
 cd ~/Projects/nixos/nixos-config
@@ -84,6 +85,16 @@ To provision a blank drive on a target machine booted into a NixOS installer ISO
 ./scripts/deploy.sh capybara nixos@<target-ip>
 ```
 
+### Offline Update of Portable Recovery & Deployment Drive (`scripts/update-usb.sh`)
+
+`capybara-usb` serves as both a portable recovery environment for `capybara` and a turnkey deployment host for provisioning additional Raspberry Pi 5 boards. With the `capybara-usb` USB SSD attached, run `scripts/update-usb.sh` to unlock LUKS, sync `/persist` state and both Git repositories (`nixos-config` and `home-manager`), install the updated `#capybara-usb` closure and Raspberry Pi firmware/bootloader (`NIXOS_INSTALL_BOOTLOADER=1`), reset `@` and `@fresh` to empty subvolumes (`subvolid=5`), and cleanly lock the drive:
+
+```fish
+./scripts/update-usb.sh
+```
+
+_(On first boot into `capybara-usb` after a Home Manager update, run `nh home switch ~/.config/home-manager` once so Home Manager activates the synced user profile.)_
+
 ### Commit and Push to Git
 
 ```fish
@@ -91,7 +102,7 @@ git commit -m "Describe your configuration changes here"
 git push
 ```
 
-______________________________________________________________________
+---
 
 ## 🛡️ Upstream Integrations & Binary Caches
 
