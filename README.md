@@ -2,7 +2,7 @@
 
 This repository contains the modular, pure-Flake NixOS system configuration for **Capybara**, a Raspberry Pi 5 (`aarch64-linux`) desktop and embedded Linux development workstation, structured for turnkey deployment across both Raspberry Pi boards and standard UEFI systems. It builds on [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) and [nix-community/disko](https://github.com/nix-community/disko) for native Raspberry Pi 5 hardware support, a 16K page-size kernel, declarative LUKS-on-LVM-on-Btrfs storage provisioning, an impermanent root filesystem (`@` → `@fresh`), automated `btrbk` snapshots, and non-root access to GPIO, SPI, I2C, and UART peripherals.
 
----
+______________________________________________________________________
 
 ## 🏗️ Architecture & Directory Layout
 
@@ -37,7 +37,7 @@ The configuration separates host-specific hardware definitions from reusable sys
         └── jupyter.nix                # System-wide JupyterLab & multi-language kernels (Python, Rust, C/C++, Go, Haskell, Wolfram)
 ```
 
----
+______________________________________________________________________
 
 ## 🎨 System vs. User Separation
 
@@ -46,7 +46,7 @@ To maintain strict security boundaries and multi-user flexibility, user-space pr
 - **System Layer (`~/Projects/nixos/nixos-config`)**: Manages bare-metal kernel flags, declarative `disko` storage layouts, hardware interfaces, impermanence persistence mappings, firewall/sysctl hardening, system services, desktop environments, and global development toolchains.
 - **User Layer ([emtheisen/home-manager](https://github.com/emtheisen/home-manager))**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty & Foot (Tokyo Night), Thunderbird accounts/calendars, VS Code (`vscode.fhs` on NixOS), Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
 
----
+______________________________________________________________________
 
 ## ⚙️ Hardware, Storage & Impermanence
 
@@ -59,7 +59,7 @@ To maintain strict security boundaries and multi-user flexibility, user-space pr
 - **Desktop, Printing, Wayland & Multi-Language JupyterLab (`plasma.nix`, `dev.nix`, `jupyter.nix`)**: Configures KDE Plasma 6 with native Wayland rendering for Electron/Chromium apps (`NIXOS_OZONE_WL = "1"`), CUPS native IPP Everywhere printing (`browsed.enable = false`) + Avahi mDNS discovery (`nssmdns4 = true`), Thunderbird, LibreOffice, Element Desktop, `iamb`, `programs.nix-ld` (`openssl`), and a system-wide JupyterLab service with kernels for Python, Rust, C/C++, Go, Haskell, Bash, Elixir, Erlang,and Wolfram Language.
 - **Security Hardening**: Enforces locked-down SSH (`PermitRootLogin = "no"`, `X11Forwarding = false`), `umask=0077` on `/boot` and `/boot/firmware`, restricted Nix daemon access (`@wheel`, `max-jobs = 1`, `cores = 4`), hardened `sysctl` flags, and on-demand `lynis` / `vulnix` auditing.
 
----
+______________________________________________________________________
 
 ## 🚀 Rebuilding & Deploying
 
@@ -102,7 +102,7 @@ git commit -m "Describe your configuration changes here"
 git push
 ```
 
----
+______________________________________________________________________
 
 ## 🛡️ Upstream Integrations & Binary Caches
 
