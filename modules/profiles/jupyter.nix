@@ -17,6 +17,7 @@ let
       ipykernel
       ipywidgets
       bash-kernel
+      lupa
       numpy
       scipy
       matplotlib
@@ -121,6 +122,7 @@ let
         }",
         "CARGO_HOME": "/tmp/evcxr-cargo",
         "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER": "${pkgs.gcc}/bin/cc",
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER": "${pkgs.gcc}/bin/cc",
         "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS": "",
         "CARGO_BUILD_RUSTFLAGS": "",
         "CARGO_ENCODED_RUSTFLAGS": "",
@@ -130,12 +132,121 @@ let
     EOF
   '';
 
+  luaJupyterKernel = pkgs.runCommand "lua-jupyter-kernel" { } ''
+        mkdir -p $out/share/jupyter/kernels/lua
+        cat > $out/share/jupyter/kernels/lua/kernel.py << 'PYEOF'
+    import io
+    from ipykernel.kernelbase import Kernel
+    from lupa import LuaRuntime, LuaError
+
+
+    class LuaJupyterKernel(Kernel):
+        implementation = "lua_kernel"
+        implementation_version = "1.0"
+        language = "lua"
+        language_version = "LuaJIT"
+        language_info = {
+            "name": "lua",
+            "mimetype": "text/x-lua",
+            "file_extension": ".lua",
+        }
+        banner = "Lua (LuaJIT) Jupyter Kernel"
+
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self._out = io.StringIO()
+            self.lua = LuaRuntime(unpack_returned_tuples=True)
+            self.lua.globals().print = self._lua_print
+
+        def _lua_print(self, *args):
+            self._out.write("\t".join(str(a) for a in args) + "\n")
+
+        def do_execute(
+            self, code, silent, store_history=True, user_expressions=None, allow_stdin=False
+        ):
+            self._out = io.StringIO()
+            stripped = code.strip()
+            if not stripped:
+                return {
+                    "status": "ok",
+                    "execution_count": self.execution_count,
+                    "payload": [],
+                    "user_expressions": {},
+                }
+
+            try:
+                try:
+                    result = self.lua.eval(stripped)
+                except LuaError:
+                    self.lua.execute(stripped)
+                    result = None
+
+                stdout = self._out.getvalue()
+                if not silent:
+                    if stdout:
+                        self.send_response(
+                            self.iopub_socket, "stream", {"name": "stdout", "text": stdout}
+                        )
+                    if result is not None:
+                        self.send_response(
+                            self.iopub_socket,
+                            "execute_result",
+                            {
+                                "execution_count": self.execution_count,
+                                "data": {
+                                    "text/plain": repr(result) if isinstance(result, str) else str(result)
+                                },
+                                "metadata": {},
+                            },
+                        )
+                return {
+                    "status": "ok",
+                    "execution_count": self.execution_count,
+                    "payload": [],
+                    "user_expressions": {},
+                }
+            except Exception as exc:
+                if not silent:
+                    self.send_response(
+                        self.iopub_socket,
+                        "error",
+                        {"ename": type(exc).__name__, "evalue": str(exc), "traceback": [str(exc)]},
+                    )
+                return {
+                    "status": "error",
+                    "ename": type(exc).__name__,
+                    "evalue": str(exc),
+                    "traceback": [str(exc)],
+                }
+
+
+    if __name__ == "__main__":
+        from ipykernel.kernelapp import IPKernelApp
+
+        IPKernelApp.launch_instance(kernel_class=LuaJupyterKernel)
+    PYEOF
+
+        cat > $out/share/jupyter/kernels/lua/kernel.json << EOF
+        {
+          "argv": [
+            "${jupyterPython}/bin/python3",
+            "$out/share/jupyter/kernels/lua/kernel.py",
+            "-f",
+            "{connection_file}"
+          ],
+          "display_name": "Lua",
+          "language": "lua",
+          "interrupt_mode": "signal"
+        }
+        EOF
+  '';
+
   jupyterDesktop = lib.hiPrio (
     pkgs.makeDesktopItem {
       name = "jupyterlab";
       desktopName = "JupyterLab";
       genericName = "Interactive Notebook Environment";
-      comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Go, Haskell, Bash, and Wolfram Language";
+      comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Go, Haskell, Lua, Bash, and Wolfram Language";
       exec = "kitty --title JupyterLab -o remember_window_size=no -o initial_window_width=120c -o initial_window_height=36c jupyter-lab %f";
       icon = "jupyterlab";
       terminal = false;
@@ -218,6 +329,7 @@ in
     haskellJupyterKernel
     goJupyterKernel
     rustJupyterKernel
+    luaJupyterKernel
     jupyterDesktop
     pkgs.livebook
     livebookLauncher
