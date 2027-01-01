@@ -70,18 +70,12 @@
   programs.bash.completion.enable = true;
   programs.fish.enable = true;
 
-  # Core system, POSIX/UNIX, & storage utilities
+  # Core system & POSIX/UNIX utilities
   environment.systemPackages = with pkgs; [
     man-pages
     man-pages-posix
     glib
     cachix
-    cryptsetup
-    #lvm2_vdo
-    e2fsprogs
-    compsize
-    parted
-    caligula
     pciutils
     usbutils
     psmisc

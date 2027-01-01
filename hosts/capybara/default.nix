@@ -1,6 +1,5 @@
 {
   config,
-  pkgs,
   nixos-raspberrypi,
   hostSpec,
   ...
@@ -23,6 +22,7 @@
     ../../modules/common/nix.nix
     ../../modules/common/security.nix
     ../../modules/common/network.nix
+    ../../modules/common/storage.nix
     ../../modules/common/users.nix
     ../../modules/common/impermanence.nix
     ../../modules/desktop/plasma.nix
@@ -53,35 +53,6 @@
     algorithm = "zstd";
     memoryPercent = 50;
     priority = 100;
-  };
-
-  # Filesystem maintenance
-  services.btrfs.autoScrub = {
-    enable = true;
-    interval = "weekly";
-    fileSystems = [ "/" ];
-  };
-
-  services.fstrim.enable = true;
-  systemd.services.fstrim.serviceConfig.ExecStartPre = [
-    "-+${pkgs.coreutils}/bin/stat /boot/. /boot/firmware/."
-  ];
-
-  # BTRFS snapshotting
-  services.btrbk.instances.local = {
-    onCalendar = "hourly";
-    settings = {
-      timestamp_format = "long";
-      snapshot_preserve_min = "2d";
-      snapshot_preserve = "24h 7d 4w";
-      volume."/" = {
-        snapshot_dir = "/.snapshot";
-        subvolume = {
-          home = { };
-          persist = { };
-        };
-      };
-    };
   };
 
   # Auto-tag generation based on system kernel updates

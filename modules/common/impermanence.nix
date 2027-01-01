@@ -61,6 +61,7 @@ in
       "/var/lib/docker" # Docker images, volumes, and containers (from dev.nix)
       "/var/lib/postgresql" # PostgreSQL databases (from dev.nix)
       "/var/lib/cups" # Printer state (from services.printing in plasma.nix)
+      "/var/lib/smartmontools" # Preserves smartd self-test schedules & drive state
       "/var/db/sudo" # Sudo lecture & timestamp state
     ];
 
