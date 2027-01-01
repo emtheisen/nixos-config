@@ -27,7 +27,7 @@
     ../../modules/common/impermanence.nix
     ../../modules/desktop/plasma.nix
     ../../modules/profiles/dev.nix
-    ../../modules/profiles/jupyter.nix
+    ../../modules/profiles/jupyter
   ];
 
   time.timeZone = hostSpec.timeZone;
