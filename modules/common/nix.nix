@@ -74,6 +74,7 @@
   environment.systemPackages = with pkgs; [
     man-pages
     man-pages-posix
+    glib
     cachix
     cryptsetup
     #lvm2_vdo
