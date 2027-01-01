@@ -29,11 +29,9 @@ in
   };
 
   # Run Electron/Chromium apps natively on Wayland
-  # Allow Plasma to read file URLs (temperature for example)
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    QML_XHR_ALLOW_FILE_READ = "1";
   };
 
   # Ensure KWallet auto-unlocks on SDDM login
