@@ -34,7 +34,13 @@ The configuration separates host-specific hardware definitions from reusable sys
     │   └── rpi5.nix                   # config.txt firmware options, 4-stage fan curve, USB-NVMe quirks, GPIO/SPI/I2C, vcgencmd
     └── profiles/
         ├── dev.nix                    # Docker, PostgreSQL (auto-wired), Wireshark, GPG SSH agent, direnv & C/Python/Rust/Haskell
-        └── jupyter.nix                # System-wide JupyterLab & multi-language kernels (Python, Rust, C/C++, Go, Haskell, Wolfram)
+        └── jupyter/
+            ├── default.nix            # Jupyter & Livebook profile entrypoint (environment variables & package assembly)
+            ├── jupyterlab.nix         # JupyterLab desktop launcher, icon & kernel teardown hooks
+            ├── kernels.nix            # Multi-language Jupyter kernels (Python, Bash, C++, Haskell, Go, Rust, Lua 5.5)
+            ├── livebook.nix           # Livebook desktop launcher, icon & Erlang epmd startup
+            ├── lua-kernel.py          # Custom Lua 5.5 IPython kernel via Lupa
+            └── webapp.nix             # Shared isolated Firefox web-app launcher, Foot log console & Plasma notifications
 ```
 
 ______________________________________________________________________
