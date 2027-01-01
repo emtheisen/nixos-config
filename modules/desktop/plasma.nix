@@ -17,7 +17,6 @@ let
 in
 {
   # Locale & console keymap
-  i18n.defaultLocale = "en_US.UTF-8";
   console.useXkbConfig = true;
 
   # Display manager & KDE Plasma 6 (Wayland)
