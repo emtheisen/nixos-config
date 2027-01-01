@@ -21,9 +21,10 @@ class LuaJupyterKernel(Kernel):
         super().__init__(**kwargs)
         self._out = io.StringIO()
         self.lua = LuaRuntime(unpack_returned_tuples=True)
-        self.lua.globals().print = self._lua_print
-        self.lua.globals().display_html = self._lua_display_html
-        self.lua.globals().display_svg = self._lua_display_svg
+        lua_globals = self.lua.globals()
+        lua_globals["print"] = self._lua_print
+        lua_globals["display_html"] = self._lua_display_html
+        lua_globals["display_svg"] = self._lua_display_svg
 
     def _lua_print(self, *args: Any) -> None:
         self._out.write("\t".join(str(a) for a in args) + "\n")
@@ -101,7 +102,11 @@ class LuaJupyterKernel(Kernel):
                 self.send_response(
                     self.iopub_socket,
                     "error",
-                    {"ename": type(exc).__name__, "evalue": str(exc), "traceback": [str(exc)]},
+                    {
+                        "ename": type(exc).__name__,
+                        "evalue": str(exc),
+                        "traceback": [str(exc)],
+                    },
                 )
             return {
                 "status": "error",
