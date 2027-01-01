@@ -27,7 +27,7 @@ let
     comment = "Browser-based interactive notebook IDE for Python, Rust, C/C++, Go, Haskell, Lua, Bash, and Wolfram Language";
     processPattern = "\\.jupyter-lab-wrapped";
     urlRegex = "http://localhost:[0-9]+/lab\\?token=[a-zA-Z0-9]+";
-    startCmd = "${jupyterPython}/bin/jupyter-lab --no-browser";
+    startCmd = "${jupyterPython}/bin/python3 -m jupyterlab --no-browser";
     mimeTypes = [ "application/x-ipynb+json" ];
     extraCleanup = ''
       for kpid in $(${pkgs.procps}/bin/pgrep -f "share/jupyter/runtime/kernel-" 2>/dev/null || true); do

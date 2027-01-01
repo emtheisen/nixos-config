@@ -109,34 +109,40 @@ let
         for _ in $(seq 1 80); do
           url="$(${pkgs.gnugrep}/bin/grep -oE ${lib.escapeShellArg urlRegex} "$log_file" 2>/dev/null | head -n 1 || true)"
           [ -n "$url" ] && break
-          kill -0 "$server_pid" 2>/dev/null || exit 1
+          if ! kill -0 "$server_pid" 2>/dev/null; then
+            cat "$log_file" >&2
+            exit 1
+          fi
           sleep 0.2
         done
 
-        if [ -n "$url" ]; then
-          ${openNewBrowserWindow}/bin/open-new-browser-window "$url" ${lib.escapeShellArg name}
-          ${pkgs.foot}/bin/foot --app-id=${name} --title="${desktopName} Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
-          console_win=""
-          for _ in $(seq 1 20); do
-            console_win="$(${pkgs.kdotool}/bin/kdotool search --name "${desktopName} Console" 2>/dev/null | head -n 1 || true)"
-            if [ -n "$console_win" ]; then
-              ${pkgs.kdotool}/bin/kdotool windowminimize "$console_win" 2>/dev/null || true
+        if [ -z "$url" ]; then
+          cat "$log_file" >&2
+          exit 1
+        fi
+
+        ${openNewBrowserWindow}/bin/open-new-browser-window "$url" ${lib.escapeShellArg name}
+        ${pkgs.foot}/bin/foot --app-id=${name} --title="${desktopName} Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
+        console_win=""
+        for _ in $(seq 1 20); do
+          console_win="$(${pkgs.kdotool}/bin/kdotool search --name "${desktopName} Console" 2>/dev/null | head -n 1 || true)"
+          if [ -n "$console_win" ]; then
+            ${pkgs.kdotool}/bin/kdotool windowminimize "$console_win" 2>/dev/null || true
+            break
+          fi
+          sleep 0.1
+        done
+        for _ in $(seq 1 40); do
+          browser_ready=0
+          for win in $(${pkgs.kdotool}/bin/kdotool search --name ${lib.escapeShellArg desktopName} 2>/dev/null || true); do
+            if [ "$win" != "$console_win" ]; then
+              browser_ready=1
               break
             fi
-            sleep 0.1
           done
-          for _ in $(seq 1 40); do
-            browser_ready=0
-            for win in $(${pkgs.kdotool}/bin/kdotool search --name ${lib.escapeShellArg desktopName} 2>/dev/null || true); do
-              if [ "$win" != "$console_win" ]; then
-                browser_ready=1
-                break
-              fi
-            done
-            [ "$browser_ready" -eq 1 ] && break
-            sleep 0.25
-          done
-        fi
+          [ "$browser_ready" -eq 1 ] && break
+          sleep 0.25
+        done
         close_notif
 
         while kill -0 "$server_pid" 2>/dev/null; do
