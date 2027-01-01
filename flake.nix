@@ -126,7 +126,6 @@
             pageSize = 16384;
           };
         };
-
         capybara-usb = mkHost {
           hostPath = ./hosts/capybara;
           extraModules = [
@@ -145,6 +144,7 @@
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
             diskDevice = "/dev/sda";
+            smartdDeviceType = "sntrealtek";
             swapSize = "8G";
             pageSize = 16384;
           };

@@ -1,13 +1,27 @@
-{ pkgs, ... }:
+{
+  lib,
+  pkgs,
+  hostSpec,
+  ...
+}:
 
+let
+  smartdSchedule = "-a -o on -S on -s (S/../../7/02|L/../01/6/03)";
+  deviceType = hostSpec.smartdDeviceType or null;
+  hasExplicitDeviceType = deviceType != null;
+in
 {
   # Drive health monitoring (NVMe, SATA, & supported USB bridges)
   services.smartd = {
     enable = true;
-    autodetect = true;
-    # Weekly short self-test (Sunday 2 AM) & monthly long self-test (1st Saturday 3 AM)
-    # Applies directly to DEVICESCAN (autodetect = true)
-    defaults.autodetected = "-a -o on -S on -s (S/../../7/02|L/../01/6/03)";
+    autodetect = !hasExplicitDeviceType;
+    defaults.autodetected = smartdSchedule;
+    devices = lib.optionals hasExplicitDeviceType [
+      {
+        device = hostSpec.diskDevice;
+        options = "-d ${deviceType} ${smartdSchedule}";
+      }
+    ];
   };
 
   # Periodic Btrfs scrub across the underlying pool
