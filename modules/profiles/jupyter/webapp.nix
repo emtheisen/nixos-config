@@ -122,7 +122,8 @@ let
         fi
 
         ${openNewBrowserWindow}/bin/open-new-browser-window "$url" ${lib.escapeShellArg name}
-        ${pkgs.foot}/bin/foot --app-id=${name} --title="${desktopName} Console" --window-size-chars=120x36 tail -n +1 -f "$log_file" >/dev/null 2>&1 &
+        ${pkgs.foot}/bin/foot --app-id=${name} --title="${desktopName} Console" --window-size-chars=120x36 sh -c 'trap "" INT; exec tail -n +1 -f "$1"' _ "$log_file" >/dev/null 2>&1 &
+
         console_win=""
         for _ in $(seq 1 20); do
           console_win="$(${pkgs.kdotool}/bin/kdotool search --name "${desktopName} Console" 2>/dev/null | head -n 1 || true)"
