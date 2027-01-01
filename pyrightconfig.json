@@ -1,0 +1,4 @@
+{
+  "include": ["modules/profiles/jupyter"],
+  "exclude": ["**/node_modules", "**/__pycache__", "**/.*", "result*"],
+}
