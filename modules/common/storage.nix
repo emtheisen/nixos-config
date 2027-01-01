@@ -6,7 +6,12 @@
 }:
 
 let
-  smartdSchedule = "-a -o on -S on -s (S/../../7/02|L/../01/6/03)";
+  # Full monitoring + weekly short / monthly long self-tests (for native PCIe NVMe / SATA)
+  nativeSmartdOptions = "-a -o on -S on -s (S/../../7/02|L/../01/6/03)";
+
+  # Attribute & error-log monitoring without self-tests (USB-NVMe bridges block NVMe cmd 0x14)
+  bridgeSmartdOptions = "-a -o on -S on";
+
   deviceType = hostSpec.smartdDeviceType or null;
   hasExplicitDeviceType = deviceType != null;
 in
@@ -14,15 +19,21 @@ in
   # Drive health monitoring (NVMe, SATA, & supported USB bridges)
   services.smartd = {
     enable = true;
-    autodetect = !hasExplicitDeviceType;
-    defaults.autodetected = smartdSchedule;
+    autodetect = true;
+    defaults.autodetected = nativeSmartdOptions;
+    extraOptions = [
+      "--savestates=/var/lib/smartmontools/smartd."
+      "--attributelog=/var/lib/smartmontools/attrlog."
+    ];
     devices = lib.optionals hasExplicitDeviceType [
       {
         device = hostSpec.diskDevice;
-        options = "-d ${deviceType} ${smartdSchedule}";
+        options = "-d ${deviceType} ${bridgeSmartdOptions}";
       }
     ];
   };
+
+  systemd.services.smartd.serviceConfig.StateDirectory = "smartmontools";
 
   # Periodic Btrfs scrub across the underlying pool
   services.btrfs.autoScrub = {

@@ -143,7 +143,7 @@
             sshUsers = [ "etheisen" ];
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
-            diskDevice = "/dev/sda";
+            diskDevice = "/dev/disk/by-id/ata-Patriot_M.2_P300_512GB_P300WCBA24090618335";
             smartdDeviceType = "sntrealtek";
             swapSize = "8G";
             pageSize = 16384;
