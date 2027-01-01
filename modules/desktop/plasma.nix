@@ -1,31 +1,41 @@
-{ pkgs, nixpkgs-channel, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  nixpkgs-channel,
+  hostSpec,
+  ...
+}:
 
 let
   channelPkgs = import nixpkgs-channel {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
+
+  adminUsers = hostSpec.adminUsers or [ hostSpec.username ];
 in
 {
+  # Locale & console keymap
   i18n.defaultLocale = "en_US.UTF-8";
   console.useXkbConfig = true;
 
+  # Display manager & KDE Plasma 6 (Wayland)
   services.xserver = {
     enable = true;
     xkb.layout = "us";
   };
 
-  # Enables Plasma 6, libinput, XDG portals, and plasma-nm automatically
   services.desktopManager.plasma6.enable = true;
   services.displayManager.sddm = {
     enable = true;
     wayland.enable = true;
   };
 
-  # Network printing (CUPS + native IPP Everywhere / AirPrint)
-  services.printing = {
+  # Auto-unlock KWallet on SDDM login
+  security.pam.services.sddm.kwallet = {
     enable = true;
-    browsed.enable = false;
+    forceRun = true;
   };
 
   # Run Electron/Chromium apps natively on Wayland
@@ -34,13 +44,20 @@ in
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
   };
 
-  # Ensure KWallet auto-unlocks on SDDM login
-  security.pam.services.sddm.kwallet = {
+  # Network printing (CUPS + native IPP Everywhere / AirPrint)
+  services.printing = {
     enable = true;
-    forceRun = true;
+    browsed.enable = false;
   };
 
-  # Audio (PipeWire)
+  # Allow admin users to add/configure printers and manage CUPS queues without sudo
+  users.users = lib.mkIf config.services.printing.enable (
+    lib.genAttrs adminUsers (_: {
+      extraGroups = [ "lpadmin" ];
+    })
+  );
+
+  # Audio (PipeWire + WirePlumber)
   security.rtkit.enable = true;
   services.pulseaudio.enable = false;
   services.pipewire = {
@@ -49,19 +66,21 @@ in
     pulse.enable = true;
   };
 
+  # Hardware-accelerated Wayland video playback for mpv
   environment.etc."mpv/mpv.conf".text = ''
     vo=gpu-next
     gpu-context=wayland
     hwdec=auto-safe
   '';
 
+  # Browsers & mail
   programs.firefox = {
     enable = true;
+    package = pkgs.firefox-bin;
     preferences = {
       "media.ffmpeg.vaapi.enabled" = true;
       "gfx.webrender.all" = true;
     };
-    package = pkgs.firefox-bin;
   };
 
   programs.thunderbird = {
@@ -72,6 +91,7 @@ in
     };
   };
 
+  # System fonts & Nerd Fonts (prebuilt binaries to avoid source builds)
   fonts = {
     packages =
       (with pkgs; [
@@ -83,11 +103,11 @@ in
         (iosevka-bin.override { variant = "CurlySlab"; })
       ])
       ++ (with pkgs.nerd-fonts; [
+        fira-code
         iosevka
         iosevka-term
         iosevka-term-slab
         jetbrains-mono
-        fira-code
         symbols-only
       ]);
 
@@ -96,28 +116,29 @@ in
     };
   };
 
+  # Desktop applications & Wayland/graphics utilities
   environment.systemPackages =
     (with pkgs; [
+      alsa-utils
+      audacity
+      gimp
+      gparted
+      haruna
       kdiskmark
       keepassxc
-      nextcloud-client
-      haruna
-      pavucontrol
-      pamixer
-      alsa-utils
-      (mpv.override { scripts = [ mpvScripts.mpris ]; })
       mesa-demos
+      (mpv.override { scripts = [ mpvScripts.mpris ]; })
+      nextcloud-client
+      pamixer
+      pavucontrol
+      popsicle
+      vlc
       vulkan-tools
       wl-clipboard
-      gimp
-      vlc
-      audacity
-      gparted
-      popsicle
     ])
-    ++ [
-      channelPkgs.libreoffice-qt
-      channelPkgs.element-desktop
-      channelPkgs.iamb
-    ];
+    ++ (with channelPkgs; [
+      element-desktop
+      iamb
+      libreoffice-qt
+    ]);
 }
