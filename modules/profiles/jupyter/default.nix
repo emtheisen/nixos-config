@@ -13,7 +13,7 @@ let
 
   jupyterPython = pkgs.python3.withPackages (
     ps: with ps; [
-      jupyterlab
+      ps.jupyterlab
       ipykernel
       ipywidgets
       bash-kernel
