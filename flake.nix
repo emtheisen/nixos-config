@@ -27,7 +27,7 @@
 
   nixConfig = {
     extra-substituters = [
-      "https://nixos-raspberrypi.cachix.org"
+      "https://cachix.org"
     ];
     extra-trusted-public-keys = [
       "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
@@ -50,6 +50,8 @@
       treefmtEval = forSystems allSystems (
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
+
+      usbDiskDevice = "/dev/disk/by-id/ata-Patriot_M.2_P300_512GB_P300WCBA24090618335";
 
       mkHost =
         {
@@ -117,6 +119,7 @@
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
             diskDevice = "/dev/nvme0n1";
+            smartdNoSelfTestDevices = [ usbDiskDevice ];
             luksName = "luksroot";
             vgName = "vg";
             luksUuid = "6f46999f-1de7-4a70-863e-2b3a1ac2d323";
@@ -126,6 +129,7 @@
             pageSize = 16384;
           };
         };
+
         capybara-usb = mkHost {
           hostPath = ./hosts/capybara;
           extraModules = [
@@ -143,8 +147,8 @@
             sshUsers = [ "etheisen" ];
             flakeDir = "/home/etheisen/Projects/nixos/nixos-config";
             timeZone = "America/New_York";
-            diskDevice = "/dev/disk/by-id/ata-Patriot_M.2_P300_512GB_P300WCBA24090618335";
-            smartdDeviceType = "sntrealtek";
+            diskDevice = usbDiskDevice;
+            smartdNoSelfTestDevices = [ usbDiskDevice ];
             swapSize = "8G";
             pageSize = 16384;
           };
