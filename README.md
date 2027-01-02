@@ -32,7 +32,7 @@ The configuration separates host-specific hardware definitions from reusable sys
     │   └── plasma.nix                 # KDE Plasma 6, SDDM (Wayland), PipeWire, CUPS/Avahi IPP printing, Thunderbird, LibreOffice, Element, iamb
     ├── hardware/
     │   ├── btrfs-luks-disko.nix       # Declarative GPT/LUKS/LVM/Btrfs layout (4K default, 16K RPi5 override, @fresh)
-    │   └── rpi5.nix                   # config.txt firmware options, 4-stage fan curve, USB-NVMe quirks, GPIO/SPI/I2C, vcgencmd
+    │   └── rpi5.nix                   # config.txt firmware options, 4-stage fan curve, watchdog, GPIO/SPI/I2C, vcgencmd
     └── profiles/
         ├── dev.nix                    # Docker, PostgreSQL (auto-wired), Wireshark, GPG SSH agent, direnv & C/Python/Rust/Haskell
         └── jupyter/
@@ -52,7 +52,7 @@ To maintain strict security boundaries and multi-user flexibility, user-space pr
 
 - **System Layer (`~/Projects/nixos/nixos-config`)**: Manages bare-metal kernel flags, declarative `disko` storage layouts, hardware interfaces, impermanence persistence mappings, firewall/sysctl hardening, system services, desktop environments, and global development toolchains.
 
-- **User Layer ([emtheisen/home-manager](https://github.com/emtheisen/home-manager))**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty & Foot (Tokyo Night), Thunderbird accounts/calendars, VS Code (`vscode.fhs` on NixOS), Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
+- **User Layer ([emtheisen/home-manager](https://github.com))**: Managed autonomously in user-space via a standalone multi-architecture Home Manager repository (`hm-switch`), handling Fish/Bash shells, Starship, Kitty & Foot (Tokyo Night), Thunderbird accounts/calendars, VS Code (`vscode.fhs` on NixOS), Zed, Neovim, Git/Delta, per-user keyboard options (`ctrl:swapcaps`), and personal SSH keys.
 
 ______________________________________________________________________
 
@@ -66,7 +66,7 @@ ______________________________________________________________________
 
 - **Impermanent Root (`@` → `@fresh`), Snapshots & Storage Maintenance (`impermanence.nix`, `storage.nix`)**: A stage-1 systemd service (`rollback.service`) explicitly mounts the top-level Btrfs tree (`subvolid=5`), removes any nested subvolumes, and resets `@` to the pristine empty read-only `@fresh` snapshot on every boot while `impermanence` persists essential `/etc` and `/var/lib` state (including `/var/lib/cups` printer queues and `/var/lib/smartmontools` drive test state) in `/persist`. `modules/common/storage.nix` centralizes `services.btrbk` hourly read-only snapshots of `/home` and `/persist` into `/.snapshot` (`24h 7d 4w`), weekly `btrfs scrub`, automount-aware `fstrim` (with a `5min` idle timeout on `/boot` and `/boot/firmware`), `services.smartd` (`autodetect = true` with weekly short and monthly long self-tests, plus `-d removable` health-only polling for `hostSpec.smartdNoSelfTestDevices` on USB bridges that block NVMe self-test opcode `0x14`), and storage CLI utilities (`smartmontools`, `nvme-cli`, `cryptsetup`, `lvm2`, `btrfs-progs`, `compsize`, `e2fsprogs`, `parted`, `gptfdisk`, `caligula`).
 
-- **Raspberry Pi 5 Peripherals, USB-NVMe Quirks & Cooling**: Configures a 4-stage PWM fan curve (50°C–75°C), RTC battery charging (`rtc_bbat_vchg`), `usb-storage.quirks=0bda:9220:u` (preventing USB 3.0 U1/UAS link resets on Sabrent RTL9210/9220 USB-NVMe enclosures), hardware watchdog (`RuntimeWatchdogSec = "60s"`), V3D/VC4 Wayland acceleration, `vcgencmd` / `rpi-eeprom-config`, and non-root `0660` device access for RP1 GPIO (`gpiochip0`), SPI (`/dev/spidev0.*`), I2C (`/dev/i2c-1`), and UART.
+- **Raspberry Pi 5 Peripherals, UASP Storage & Cooling**: Configures a 4-stage PWM fan curve (50°C–75°C), RTC battery charging (`rtc_bbat_vchg`), native UASP (`uas`) support for USB-NVMe enclosures, hardware watchdog (`RuntimeWatchdogSec = "60s"`), V3D/VC4 Wayland acceleration, `vcgencmd` / `rpi-eeprom-config`, and non-root `0660` device access for RP1 GPIO (`gpiochip0`), SPI (`/dev/spidev0.*`), I2C (`/dev/i2c-1`), and UART.
 
 - **Multi-User & Service Automation**: Uses `users.mutableUsers = false` with `yescrypt` hashes in `/persist/passwords`, a `mkUser` helper (`bash` default shell, `fish` for `myself`), auto-wired SSH `AllowUsers` (from `hostSpec.sshUsers` and declarative `authorizedKeys`), and auto-provisioned PostgreSQL databases and roles for `hostSpec.users`.
 
