@@ -9,6 +9,10 @@
   services.smartd = {
     enable = true;
     autodetect = true;
+    extraOptions = [
+      "--savestates=/var/lib/smartmontools/"
+      "--attributelog=/var/lib/smartmontools/"
+    ];
     # Weekly short self-test (Sunday 2 AM) & monthly long self-test (1st Saturday 3 AM)
     defaults.autodetected = "-a -o on -S on -s (S/../../7/02|L/../01/6/03)";
     # Bridges like Realtek RTL9220 support SMART health polling (-a) but block NVMe self-test (opcode 0x14)
@@ -17,6 +21,8 @@
       options = "-d removable -a -o on -S on";
     }) (hostSpec.smartdNoSelfTestDevices or [ ]);
   };
+
+  systemd.services.smartd.serviceConfig.StateDirectory = "smartmontools";
 
   # Periodic Btrfs scrub across the underlying pool
   services.btrfs.autoScrub = {
